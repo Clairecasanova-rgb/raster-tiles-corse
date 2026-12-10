@@ -1,0 +1,334 @@
+{
+  "rasters": [
+    {
+      "name": "cambia-hillshade",
+      "safe_name": "cambia-hillshade",
+      "mode": "hillshade",
+      "zoom_min": 14,
+      "zoom_max": 18,
+      "bounds": [
+        [
+          42.37166710012303,
+          9.285860744244294
+        ],
+        [
+          42.38127340566545,
+          9.298501509106277
+        ]
+      ],
+      "url_template": "./cambia-hillshade/{z}/{x}/{y}.png",
+      "opacity": 0.7,
+      "blend_mode": "normal",
+      "group": "Rasters importes",
+      "visible_default": true
+    },
+    {
+      "name": "raster-RGB2-normal",
+      "safe_name": "raster-RGB2-normal",
+      "mode": "rgb",
+      "zoom_min": 14,
+      "zoom_max": 18,
+      "bounds": [
+        [
+          42.371667100645354,
+          9.285860745135455
+        ],
+        [
+          42.381273406187795,
+          9.298501509997557
+        ]
+      ],
+      "url_template": "./raster-RGB2-normal/{z}/{x}/{y}.png",
+      "opacity": 0.7,
+      "blend_mode": "normal",
+      "group": "Rasters importes",
+      "visible_default": true
+    },
+    {
+      "name": "cambia-rgb",
+      "safe_name": "cambia-rgb",
+      "mode": "rgb",
+      "zoom_min": 14,
+      "zoom_max": 20,
+      "bounds": [
+        [
+          42.37166710026048,
+          9.285860744537402
+        ],
+        [
+          42.38127340580291,
+          9.29850150939942
+        ]
+      ],
+      "url_template": "./cambia-rgb/{z}/{x}/{y}.png",
+      "opacity": 0.8,
+      "blend_mode": "darken",
+      "group": "Rasters importes",
+      "visible_default": true
+    },
+    {
+      "name": "MonteGrosso1-rgb",
+      "safe_name": "montegrosso-rgb",
+      "mode": "rgb",
+      "zoom_min": 14,
+      "zoom_max": 18,
+      "bounds": [
+        [
+          42.60299188963632,
+          9.42111934774898
+        ],
+        [
+          42.60648174516557,
+          9.425747553810119
+        ]
+      ],
+      "url_template": "./montegrosso-rgb/{z}/{x}/{y}.png",
+      "opacity": 0.7,
+      "blend_mode": "normal",
+      "group": "Rasters importes",
+      "visible_default": false
+    },
+    {
+      "name": "MonteGrosso1-hillshade",
+      "safe_name": "montegrosso-hillshade",
+      "mode": "hillshade",
+      "zoom_min": 14,
+      "zoom_max": 18,
+      "bounds": [
+        [
+          42.60299188963632,
+          9.42111934774898
+        ],
+        [
+          42.60648174516557,
+          9.425747553810119
+        ]
+      ],
+      "url_template": "./montegrosso-hillshade/{z}/{x}/{y}.png",
+      "opacity": 0.7,
+      "blend_mode": "normal",
+      "group": "Rasters importes",
+      "visible_default": false
+    },
+    {
+      "name": "Montegroso1-Normal",
+      "safe_name": "Montegroso-Test-Normal",
+      "mode": "rgb",
+      "zoom_min": 14,
+      "zoom_max": 18,
+      "bounds": [
+        [
+          42.60299188963632,
+          9.42111934774898
+        ],
+        [
+          42.60648174516557,
+          9.425747553810119
+        ]
+      ],
+      "url_template": "./Montegroso-Test-Normal/{z}/{x}/{y}.png",
+      "opacity": 0.7,
+      "blend_mode": "normal",
+      "group": "Rasters importes",
+      "visible_default": true
+    },
+    {
+      "name": "Montegroso1-RGB6",
+      "safe_name": "Montegroso-Test-RGB6",
+      "mode": "rgb",
+      "zoom_min": 14,
+      "zoom_max": 18,
+      "bounds": [
+        [
+          42.60299188963632,
+          9.42111934774898
+        ],
+        [
+          42.60648174516557,
+          9.425747553810119
+        ]
+      ],
+      "url_template": "./Montegroso-Test-RGB6/{z}/{x}/{y}.png",
+      "opacity": 0.7,
+      "blend_mode": "normal",
+      "group": "Rasters importes",
+      "visible_default": true
+    },
+    {
+      "name": "Montegroso1-RGBH",
+      "safe_name": "Montegroso-Test-RGBH",
+      "mode": "rgb",
+      "zoom_min": 14,
+      "zoom_max": 18,
+      "bounds": [
+        [
+          42.60299188963632,
+          9.42111934774898
+        ],
+        [
+          42.60648174516557,
+          9.425747553810119
+        ]
+      ],
+      "url_template": "./Montegroso-Test-RGBH/{z}/{x}/{y}.png",
+      "opacity": 0.7,
+      "blend_mode": "normal",
+      "group": "Rasters importes",
+      "visible_default": true
+    },
+    {
+      "name": "MonteGrosso2-Ombrage",
+      "safe_name": "Ombrage",
+      "mode": "rgb",
+      "zoom_min": 14,
+      "zoom_max": 18,
+      "bounds": [
+        [
+          42.61279680419882,
+          9.40474301881743
+        ],
+        [
+          42.61598433693402,
+          9.40854042397919
+        ]
+      ],
+      "url_template": "./Ombrage/{z}/{x}/{y}.png",
+      "opacity": 0.7,
+      "blend_mode": "normal",
+      "group": "Rasters importes",
+      "visible_default": true
+    },
+    {
+      "name": "MonteGrosso2-heigt",
+      "safe_name": "raster-heigt",
+      "mode": "rgb",
+      "zoom_min": 14,
+      "zoom_max": 18,
+      "bounds": [
+        [
+          42.61279680419882,
+          9.404743018817433
+        ],
+        [
+          42.61598433693402,
+          9.408540423979193
+        ]
+      ],
+      "url_template": "./raster-heigt/{z}/{x}/{y}.png",
+      "opacity": 0.7,
+      "blend_mode": "normal",
+      "group": "Rasters importes",
+      "visible_default": true
+    },
+    {
+      "name": "MonteGrosso2-normal",
+      "safe_name": "test-montegrosso-normal",
+      "mode": "rgb",
+      "zoom_min": 14,
+      "zoom_max": 18,
+      "bounds": [
+        [
+          42.61279680419882,
+          9.404743018817433
+        ],
+        [
+          42.61598433693402,
+          9.408540423979193
+        ]
+      ],
+      "url_template": "./test-montegrosso-normal/{z}/{x}/{y}.png",
+      "opacity": 0.7,
+      "blend_mode": "normal",
+      "group": "Rasters importes",
+      "visible_default": true
+    },
+    {
+      "name": "MonteGrosso2-RGB6",
+      "safe_name": "test-montegrosso-RGB6",
+      "mode": "rgb",
+      "zoom_min": 14,
+      "zoom_max": 18,
+      "bounds": [
+        [
+          42.61279680419882,
+          9.404743018817433
+        ],
+        [
+          42.61598433693402,
+          9.408540423979193
+        ]
+      ],
+      "url_template": "./test-montegrosso-RGB6/{z}/{x}/{y}.png",
+      "opacity": 0.7,
+      "blend_mode": "normal",
+      "group": "Rasters importes",
+      "visible_default": true
+    },
+    {
+      "name": "MonteGrosso2-RGB",
+      "safe_name": "test-montegrosso-RGB",
+      "mode": "rgb",
+      "zoom_min": 14,
+      "zoom_max": 18,
+      "bounds": [
+        [
+          42.61279661041583,
+          9.404743241724601
+        ],
+        [
+          42.61598414315042,
+          9.408540646873815
+        ]
+      ],
+      "url_template": "./test-montegrosso-RGB/{z}/{x}/{y}.png",
+      "opacity": 0.7,
+      "blend_mode": "normal",
+      "group": "Rasters importes",
+      "visible_default": true
+    },
+    {
+      "name": "raster-ErculesiH",
+      "safe_name": "raster-ErculesiH",
+      "mode": "hillshade",
+      "zoom_min": 14,
+      "zoom_max": 18,
+      "bounds": [
+        [
+          42.37105299261357,
+          9.30339142766781
+        ],
+        [
+          42.377222097875496,
+          9.310409219801711
+        ]
+      ],
+      "url_template": "./raster-ErculesiH/{z}/{x}/{y}.png",
+      "opacity": 0.7,
+      "blend_mode": "normal",
+      "group": "Rasters importes",
+      "visible_default": true
+    },
+    {
+      "name": "raster-Erculesi",
+      "safe_name": "raster-Erculesi",
+      "mode": "rgb",
+      "zoom_min": 14,
+      "zoom_max": 18,
+      "bounds": [
+        [
+          42.37105299261357,
+          9.30339142766781
+        ],
+        [
+          42.377222097875496,
+          9.310409219801711
+        ]
+      ],
+      "url_template": "./raster-Erculesi/{z}/{x}/{y}.png",
+      "opacity": 0.7,
+      "blend_mode": "normal",
+      "group": "Rasters importes",
+      "visible_default": true
+    }
+  ]
+}

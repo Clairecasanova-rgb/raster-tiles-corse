@@ -1,0 +1,2983 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Admin - Toponymie Corse</title>
+<meta name="robots" content="noindex,nofollow">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<style>
+  body { margin: 0; padding: 24px; font-family: 'Segoe UI', sans-serif; background: #f4f1ec; color: #333; }
+  h1 { color: #8b4513; margin: 0 0 6px; font-size: 22px; }
+  .subtitle { color: #8b7355; font-size: 13px; margin-bottom: 16px; }
+  .block { background: white; border-radius: 8px; padding: 16px; margin-bottom: 16px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+  .block h2 { color: #5a3a1a; font-size: 14px; margin: 0 0 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .block h3 { color: #5a3a1a; font-size: 13px; margin: 0 0 8px; }
+
+  #loginScreen { position: fixed; inset: 0; background: linear-gradient(135deg, #8b4513, #c47e3e); display: flex; align-items: center; justify-content: center; z-index: 9999; }
+  #loginBox { background: white; padding: 30px; border-radius: 12px; min-width: 320px; box-shadow: 0 10px 40px rgba(0,0,0,0.3); }
+  #loginBox h2 { margin: 0 0 16px; color: #5a3a1a; font-size: 18px; }
+  #loginBox input[type=password] { width: 100%; padding: 10px 12px; border: 1px solid #d0c0b0; border-radius: 6px; font-size: 14px; box-sizing: border-box; }
+  #loginBox button { width: 100%; padding: 10px; margin-top: 12px; background: #8b4513; color: white; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 14px; }
+  #loginBox button:hover { background: #6d360f; }
+  #loginErr { color: #c00; font-size: 12px; margin-top: 8px; min-height: 14px; }
+
+  #statusBar { background: white; border-radius: 8px; padding: 10px 16px; margin-bottom: 16px; display: flex; gap: 12px; align-items: center; font-size: 12px; color: #5a3a1a; box-shadow: 0 2px 6px rgba(0,0,0,0.08); flex-wrap: wrap; }
+  #statusBar .pill { padding: 3px 10px; border-radius: 12px; background: #faf7f2; }
+  #statusBar .pill.ok { background: #d4edda; color: #155724; }
+  #statusBar .pill.warn { background: #fff3cd; color: #856404; }
+  #statusBar .pill.bad { background: #f8d7da; color: #721c24; }
+
+  .tabs { display: flex; gap: 4px; margin-bottom: 12px; border-bottom: 2px solid #e5ddd0; flex-wrap: wrap; }
+  .tab { padding: 8px 14px; background: none; border: none; cursor: pointer; font-size: 13px; color: #8b7355; font-weight: 600; border-bottom: 2px solid transparent; margin-bottom: -2px; }
+  .tab:hover { color: #5a3a1a; }
+  .tab.active { color: #8b4513; border-bottom-color: #8b4513; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+  .subtabs { display: flex; gap: 4px; margin-bottom: 12px; border-bottom: 1px solid #e5ddd0; }
+  .subtab { padding: 6px 12px; background: none; border: none; cursor: pointer; font-size: 12px; color: #8b7355; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .subtab.active { color: #8b4513; border-bottom-color: #c47e3e; }
+
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .stat-card { background: white; padding: 14px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+  .stat-card .label { font-size: 11px; color: #8b7355; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+  .stat-card .value { font-size: 22px; color: #5a3a1a; font-weight: 700; }
+  .stat-card .sub { font-size: 11px; color: #8b7355; margin-top: 4px; }
+  .chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 800px) { .chart-grid { grid-template-columns: 1fr; } }
+  .chart-wrap { background: white; padding: 16px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); height: 320px; }
+  .chart-wrap canvas { max-height: 270px; }
+
+  table.matrix { border-collapse: collapse; width: 100%; background: white; font-size: 12px; }
+  table.matrix th, table.matrix td { border: 1px solid #e5ddd0; padding: 6px 8px; text-align: center; }
+  table.matrix th { background: #faf7f2; color: #5a3a1a; font-weight: 600; }
+  table.matrix th.name-col { text-align: left; min-width: 200px; }
+  table.matrix th.carte-col { writing-mode: vertical-rl; transform: rotate(180deg); height: 160px; white-space: nowrap; min-width: 28px; max-width: 28px; padding: 8px 4px; font-size: 11px; font-weight: 500; vertical-align: bottom; text-align: left; }
+  table.matrix td.name-cell { text-align: left; font-weight: 500; color: #333; }
+  table.matrix td.actions { white-space: nowrap; }
+  table.matrix td input[type="checkbox"] { accent-color: #8b4513; transform: scale(1.2); cursor: pointer; }
+  table.matrix tr:hover td { background: #faf7f2; }
+  .stats { font-size: 11px; color: #888; margin-top: 8px; }
+
+  .btn { background: #8b4513; color: white; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; }
+  .btn:hover { background: #6d360f; }
+  .btn-secondary { background: #f0ebe3; color: #5a3a1a; }
+  .btn-secondary:hover { background: #e5ddd0; }
+  .btn-danger { background: #c0392b; }
+  .btn-danger:hover { background: #962d20; }
+  .btn-mini { padding: 3px 8px; font-size: 11px; }
+  .toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+  .form-grid { display: grid; grid-template-columns: 140px 1fr; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .form-grid label { font-size: 12px; color: #5a3a1a; font-weight: 500; }
+  input[type="text"], input[type="number"], textarea, select { border: 1px solid #e5ddd0; border-radius: 4px; padding: 5px 8px; font-size: 12px; font-family: inherit; }
+  textarea { resize: vertical; min-height: 60px; }
+
+  #status { padding: 8px 12px; border-radius: 4px; font-size: 12px; display: none; position: fixed; bottom: 16px; right: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 100; }
+  #status.success { background: #d4edda; color: #155724; display: block; }
+  #status.error { background: #f8d7da; color: #721c24; display: block; }
+  .loader { color: #8b7355; font-style: italic; padding: 12px; text-align: center; }
+  #logoutBtn { float: right; background: none; border: 1px solid #c0a080; color: #8b4513; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 11px; }
+  .pagination { display: flex; gap: 4px; justify-content: center; margin-top: 10px; align-items: center; font-size: 12px; }
+  .pagination button { padding: 4px 10px; border: 1px solid #d0c0b0; background: white; border-radius: 4px; cursor: pointer; }
+  .pagination button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .audit-row { padding: 6px 8px; border-bottom: 1px solid #f0ebe3; font-size: 12px; display: flex; gap: 12px; }
+  .audit-row .ts { color: #8b7355; min-width: 130px; }
+  .audit-row .action { color: #5a3a1a; font-weight: 600; min-width: 160px; }
+  .audit-row .target { color: #666; }
+  .audit-row.fail { background: #fff4f4; }
+  .audit-row.success { background: #f4faf4; }
+  iframe.carte-preview { width: 100%; height: 600px; border: 1px solid #e5ddd0; border-radius: 4px; }
+
+  .multi-filter { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 3px 4px; border: 1px solid #e5ddd0; border-radius: 4px; background: #fff; min-height: 28px; max-width: 320px; }
+  .multi-filter .chip { display: inline-flex; align-items: center; gap: 4px; background: #f4ebd9; color: #5a3a1a; padding: 2px 4px 2px 8px; border-radius: 12px; font-size: 11px; line-height: 1.4; }
+  .multi-filter .chip-x { cursor: pointer; padding: 0 4px; color: #8b4513; font-weight: bold; }
+  .multi-filter .chip-x:hover { color: #c0392b; }
+  .multi-filter select { border: none; background: transparent; font-size: 11px; padding: 2px 4px; color: #8b7355; min-width: 110px; cursor: pointer; outline: none; }
+  .multi-filter select:focus { color: #5a3a1a; }
+</style>
+</head>
+<body>
+
+<div id="loginScreen">
+  <div id="loginBox">
+    <h2>Accès admin</h2>
+    <input type="password" id="loginPwd" placeholder="Mot de passe" autofocus>
+    <button id="loginBtn">Se connecter</button>
+    <div id="loginErr"></div>
+  </div>
+</div>
+
+<div id="mainApp" style="display:none">
+  <h1>Admin - Toponymie Corse <button id="logoutBtn">Déconnexion</button></h1>
+  <div class="subtitle">Gestion complète de la base.</div>
+
+  <div id="statusBar">
+    <span class="pill" id="stat-projets">- projets</span>
+    <span class="pill" id="stat-cartes">- cartes</span>
+    <span class="pill" id="stat-assoc">- assoc</span>
+    <span class="pill" id="stat-features">- points</span>
+    <span class="pill" id="stat-corrections">- corrections</span>
+    <span class="pill" id="stat-lexique">- lexique</span>
+    <span class="pill" id="stat-lockout">- lockout</span>
+  </div>
+
+  <div style="margin-bottom:12px;display:flex;gap:8px;align-items:center;">
+    <input type="search" id="globalSearch" placeholder="Recherche globale (points, corrections, lexique, projets…)" style="flex:1;padding:6px 10px;font-size:13px;border:1px solid #d0c0b0;border-radius:6px">
+    <button class="btn btn-mini" id="globalSearchBtn">Rechercher</button>
+  </div>
+  <div id="searchResults" style="display:none"></div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="dashboard">Vue d'ensemble</button>
+    <button class="tab" data-tab="matrice">Matrice</button>
+    <button class="tab" data-tab="projets">Projets</button>
+    <button class="tab" data-tab="cartes">Cartes</button>
+    <button class="tab" data-tab="points">Points</button>
+    <button class="tab" data-tab="corrections">Corrections</button>
+    <button class="tab" data-tab="lexique">Lexique</button>
+    <button class="tab" data-tab="ref">Références</button>
+    <button class="tab" data-tab="rasters">Rasters</button>
+    <button class="tab" data-tab="securite">Sécurité</button>
+  </div>
+
+  <div id="tab-dashboard" class="tab-content active"></div>
+  <div id="tab-matrice" class="tab-content"></div>
+  <div id="tab-projets" class="tab-content"></div>
+  <div id="tab-cartes" class="tab-content"></div>
+  <div id="tab-points" class="tab-content"></div>
+  <div id="tab-corrections" class="tab-content"></div>
+  <div id="tab-lexique" class="tab-content"></div>
+  <div id="tab-ref" class="tab-content"></div>
+  <div id="tab-rasters" class="tab-content"></div>
+  <div id="tab-securite" class="tab-content"></div>
+</div>
+
+<div id="status"></div>
+
+<script>
+const SUPABASE_URL = 'https://dhtpnxlliietxxxiaqfa.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRodHBueGxsaWlldHh4eGlhcWZhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjgzMjg0MTcsImV4cCI6MjA4MzkwNDQxN30.4oAlJpeyBc8Zsv4aTmP-1UKL8npFM0NYf3iPCiAE0Q4';
+const HEADERS = { 'apikey': SUPABASE_KEY, 'Authorization': 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', 'Prefer': 'return=representation' };
+const SESSION_KEY = 'admin_auth_session';
+const PWD_KEY = 'admin_auth_pwd';
+
+async function rpc(fnName, params) {
+  const pwd = sessionStorage.getItem(PWD_KEY);
+  if (!pwd) throw new Error('Session expiree, reconnecte-toi');
+  const body = Object.assign({ password: pwd }, params || {});
+  const r = await fetch(SUPABASE_URL + '/rest/v1/rpc/' + fnName, { method: 'POST', headers: HEADERS, body: JSON.stringify(body) });
+  if (!r.ok) { const t = await r.text(); throw new Error(fnName + ' echec: ' + t); }
+  return await r.json();
+}
+async function api(method, path, body) {
+  const r = await fetch(SUPABASE_URL + '/rest/v1/' + path, { method: method, headers: HEADERS, body: body ? JSON.stringify(body) : undefined });
+  if (!r.ok) { const t = await r.text(); throw new Error(method + ' ' + path + ' → ' + r.status + ' : ' + t); }
+  if (r.status === 204) return null;
+  return await r.json();
+}
+function showStatus(msg, type) {
+  const s = document.getElementById('status');
+  s.textContent = msg; s.className = type;
+  setTimeout(() => { s.className = ''; }, 4000);
+}
+function escapeHtml(s) {
+  if (s === null || s === undefined) return '';
+  const d = document.createElement('div'); d.textContent = String(s);
+  return d.innerHTML;
+}
+function fmtDate(s) {
+  if (!s) return '-';
+  try { return new Date(s).toLocaleDateString('fr-FR'); } catch(e) { return s; }
+}
+function fmtDateTime(s) {
+  if (!s) return '-';
+  try { return new Date(s).toLocaleString('fr-FR'); } catch(e) { return s; }
+}
+
+async function verifyPassword(pwd) {
+  try {
+    const r = await fetch(SUPABASE_URL + '/rest/v1/rpc/verify_admin_password', { method: 'POST', headers: HEADERS, body: JSON.stringify({ input_password: pwd }) });
+    if (!r.ok) return false;
+    return (await r.json()) === true;
+  } catch (e) { return false; }
+}
+async function login() {
+  const pwd = document.getElementById('loginPwd').value;
+  const err = document.getElementById('loginErr');
+  err.textContent = '';
+  if (!pwd) { err.textContent = 'Mot de passe requis'; return; }
+  const btn = document.getElementById('loginBtn');
+  btn.disabled = true; btn.textContent = 'Vérification…';
+  const ok = await verifyPassword(pwd);
+  btn.disabled = false; btn.textContent = 'Se connecter';
+  if (!ok) { err.textContent = 'Mot de passe incorrect (ou lockout actif)'; return; }
+  sessionStorage.setItem(SESSION_KEY, btoa(Date.now() + ':' + Math.random()));
+  sessionStorage.setItem(PWD_KEY, pwd);
+  showApp();
+}
+function logout() {
+  sessionStorage.removeItem(SESSION_KEY);
+  sessionStorage.removeItem(PWD_KEY);
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('mainApp').style.display = 'none';
+}
+function showApp() {
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('mainApp').style.display = 'block';
+  reloadAll();
+}
+
+let cartes = [], projets = [], associations = new Set();
+let globalStats = null;
+let chartInstances = {};
+
+async function reloadAll() {
+  try {
+    cartes = await api('GET', 'cartes?select=*&order=created_at.desc');
+    projets = await api('GET', 'projets?select=*&order=id.desc');
+    const mp = await api('GET', 'map_projets?select=carte_id,projet_id');
+    associations = new Set(mp.map(x => x.carte_id + '-' + x.projet_id));
+    const hashToCarteId = {};
+    cartes.forEach(c => { hashToCarteId[c.hash] = c.id; });
+    const tagRe = /\[map:([a-z0-9]+)\]/g;
+    projets.forEach(p => {
+      if (!p.description) return;
+      let m;
+      while ((m = tagRe.exec(p.description)) !== null) {
+        const carteId = hashToCarteId[m[1]];
+        if (carteId) associations.add(carteId + '-' + p.id);
+      }
+    });
+    await refreshStatusBar();
+    renderActiveTab();
+  } catch (err) {
+    showStatus('Erreur chargement : ' + err.message, 'error');
+  }
+}
+
+async function refreshStatusBar() {
+  document.getElementById('stat-projets').textContent = projets.length + ' projets';
+  document.getElementById('stat-cartes').textContent = cartes.length + ' cartes';
+  document.getElementById('stat-assoc').textContent = associations.size + ' assoc';
+  try {
+    const s = await rpc('admin_stats_global', {});
+    globalStats = Array.isArray(s) ? s[0] : s;
+    document.getElementById('stat-features').textContent = globalStats.nb_points + ' points';
+    document.getElementById('stat-corrections').textContent = globalStats.nb_corrections + ' corrections';
+    document.getElementById('stat-lexique').textContent = globalStats.nb_lexique + ' lexique';
+  } catch (e) {
+    document.getElementById('stat-features').textContent = '? points';
+  }
+  try {
+    const lk = await rpc('admin_lockout_status_protected', {});
+    const row = Array.isArray(lk) ? lk[0] : lk;
+    const pill = document.getElementById('stat-lockout');
+    if (row.is_locked) { pill.textContent = 'Lockout (' + row.minutes_until_unlock + 'min)'; pill.className = 'pill bad'; }
+    else if (row.current_fails > 0) { pill.textContent = '' + row.current_fails + '/5 échecs'; pill.className = 'pill warn'; }
+    else { pill.textContent = '✓ Lockout OK'; pill.className = 'pill ok'; }
+  } catch (e) { document.getElementById('stat-lockout').textContent = '? lockout'; }
+}
+
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById('tab-' + t.dataset.tab).classList.add('active');
+    renderActiveTab();
+  });
+});
+function activeTabId() {
+  const t = document.querySelector('.tab.active');
+  return t ? t.dataset.tab : 'dashboard';
+}
+function renderActiveTab() {
+  const tab = activeTabId();
+  switch (tab) {
+    case 'dashboard': renderDashboard(); break;
+    case 'matrice': renderMatrice(); break;
+    case 'projets': renderProjets(); break;
+    case 'cartes': renderCartes(); break;
+    case 'points': renderPoints(); break;
+    case 'corrections': renderCorrections(); break;
+    case 'lexique': renderLexique(); break;
+    case 'ref': renderRef(); break;
+    case 'rasters': renderRasters(); break;
+    case 'securite': renderSecurite(); break;
+  }
+}
+
+async function doGlobalSearch() {
+  const q = document.getElementById('globalSearch').value.trim();
+  const out = document.getElementById('searchResults');
+  if (q.length < 2) { out.style.display = 'none'; return; }
+  out.style.display = 'block';
+  out.innerHTML = '<div class="block"><div class="loader">Recherche…</div></div>';
+  try {
+    const rows = await rpc('admin_search_all', { p_query: q, p_limit: 100 });
+    if (rows.length === 0) { out.innerHTML = '<div class="block">Aucun résultat pour "' + escapeHtml(q) + '"</div>'; return; }
+    const byType = {};
+    rows.forEach(r => { if (!byType[r.result_type]) byType[r.result_type] = []; byType[r.result_type].push(r); });
+    const TYPE_LABELS = { point: 'Points', correction: 'Corrections', lexique: 'Lexique', projet: 'Projets', assoc_lex: 'Associations lexique' };
+    let h = '<div class="block"><h2>Résultats pour "' + escapeHtml(q) + '" (' + rows.length + ')</h2>';
+    Object.keys(byType).forEach(type => {
+      h += '<h3>' + (TYPE_LABELS[type] || type) + ' (' + byType[type].length + ')</h3>';
+      h += '<table class="matrix"><thead><tr><th>ID</th><th class="name-col">Libellé</th><th>Détails</th><th>Projet</th></tr></thead><tbody>';
+      byType[type].forEach(r => {
+        const proj = r.projet_id ? ((projets.find(p => p.id == r.projet_id) || {}).nom || '#' + r.projet_id) : '-';
+        h += '<tr>'
+          + '<td style="font-family:monospace;font-size:10px">' + escapeHtml(r.result_id) + '</td>'
+          + '<td class="name-cell">' + escapeHtml(r.label) + '</td>'
+          + '<td style="font-size:11px;color:#666;max-width:300px">' + escapeHtml(r.snippet) + '</td>'
+          + '<td style="font-size:11px">' + escapeHtml(proj) + '</td>'
+          + '</tr>';
+      });
+      h += '</tbody></table>';
+    });
+    h += '<button class="btn btn-secondary btn-mini" id="searchClose">Fermer</button></div>';
+    out.innerHTML = h;
+    document.getElementById('searchClose').onclick = () => { out.style.display = 'none'; document.getElementById('globalSearch').value = ''; };
+  } catch (err) {
+    out.innerHTML = '<div class="block" style="color:#c00">Erreur : ' + escapeHtml(err.message) + '</div>';
+  }
+}
+
+const GITHUB_OWNER = 'Clairecasanova-rgb';
+const GITHUB_REPO = 'raster-tiles-corse';
+const GITHUB_PAT_KEY = 'github_pat_admin';
+
+async function renderRasters() {
+  const el = document.getElementById('tab-rasters');
+  let h = '<div class="block"><h2>Rasters / Tile sets</h2>';
+  h += '<div class="toolbar">';
+  h += '<button class="btn btn-secondary btn-mini" id="rRefresh">Actualiser</button>';
+  h += '<button class="btn btn-secondary btn-mini" id="rSetToken">Configurer token GitHub</button>';
+  h += '</div><div id="rastersArea"><div class="loader">Chargement depuis GitHub…</div></div>';
+  h += '<div style="margin-top:12px;font-size:11px;color:#888;border-top:1px solid #eee;padding-top:8px">'
+    + 'Lecture publique = pas besoin de token. Pour <b>supprimer</b> un raster : Personal Access Token GitHub nécessaire (Settings → Developer settings → PAT classic, scope <code>public_repo</code>). Le token est stocké en localStorage uniquement.'
+    + '</div></div>';
+  h += '<div class="block"><h2>Rasters par projet</h2>'
+    + '<div style="font-size:12px;color:#5a3a1a;margin-bottom:8px">Couches raster attachées à un projet (visibles sur toute carte montrant ce projet). Choisis un <b>raster</b> et le(s) <b>projet(s)</b> cible(s) : un même raster peut aller sur plusieurs projets, et chaque raster sur le projet de ton choix.</div>'
+    + '<div id="prForm" style="background:#faf7f2;border:1px solid #e5ddd0;border-radius:6px;padding:10px;margin-bottom:10px;font-size:12px">'
+    +   '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">'
+    +     '<label style="display:flex;flex-direction:column;gap:2px">Raster<select id="prRaster" style="min-width:250px;padding:4px"><option value="">Chargement…</option></select></label>'
+    +     '<label style="display:flex;flex-direction:column;gap:2px">Projet(s) <span style="color:#888">(Ctrl/Cmd+clic = plusieurs)</span><select id="prProjet" multiple size="5" style="min-width:210px;padding:4px"></select></label>'
+    +     '<label style="display:flex;flex-direction:column;gap:2px">Nom affiché<input id="prNom" style="min-width:210px;padding:4px"></label>'
+    +     '<label style="display:flex;flex-direction:column;gap:2px">Groupe<input id="prGroupe" value="LiDAR Serie A" style="width:140px;padding:4px"></label>'
+    +     '<label style="display:flex;flex-direction:column;gap:2px">Opacité<input id="prOpa" type="number" min="0" max="1" step="0.05" value="0.85" style="width:70px;padding:4px"></label>'
+    +     '<label style="display:flex;flex-direction:column;gap:2px">Fusion<select id="prBlend" style="padding:4px"><option>normal</option><option>multiply</option><option>screen</option><option>overlay</option><option>darken</option><option>lighten</option></select></label>'
+    +     '<label style="display:flex;flex-direction:column;gap:2px" title="Empilement : un ordre plus grand passe au-dessus">Ordre<input id="prOrdre" type="number" step="1" value="100" style="width:70px;padding:4px"></label>'
+    +     '<label style="display:flex;flex-direction:row;align-items:center;gap:5px;padding-bottom:6px" title="Affiché au chargement de la carte"><input id="prVisible" type="checkbox" checked> Visible par défaut</label>'
+    +     '<button class="btn btn-mini btn-primary" id="prLink">Lier</button>'
+    +   '</div>'
+    +   '<div id="prFormMsg" style="font-size:11px;color:#888;margin-top:6px"></div>'
+    + '</div>'
+    + '<div class="toolbar"><button class="btn btn-mini btn-secondary" id="prRefresh">Actualiser la liste</button></div>'
+    + '<div id="projetRastersArea"><div class="loader">Chargement…</div></div></div>';
+  el.innerHTML = h;
+  document.getElementById('rRefresh').onclick = () => renderRasters();
+  document.getElementById('prRefresh').onclick = () => renderProjetRasters();
+  document.getElementById('prLink').onclick = () => onLinkProjetRaster();
+  populateProjetRasterForm();
+  renderProjetRasters();
+  document.getElementById('rSetToken').onclick = () => {
+    const cur = localStorage.getItem(GITHUB_PAT_KEY) || '';
+    const t = prompt('Personal Access Token GitHub (scope public_repo). Vide pour effacer :', cur);
+    if (t === null) return;
+    if (t.trim() === '') { localStorage.removeItem(GITHUB_PAT_KEY); showStatus('Token effacé', 'success'); }
+    else { localStorage.setItem(GITHUB_PAT_KEY, t.trim()); showStatus('Token enregistré', 'success'); }
+  };
+
+  try {
+    const url = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/`;
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('GitHub ' + r.status);
+    const items = await r.json();
+    const folders = items.filter(i => i.type === 'dir');
+    const files = items.filter(i => i.type === 'file');
+    let h2 = '<table class="matrix"><thead><tr><th class="name-col">Dossier raster</th><th>Type</th><th>Action</th></tr></thead><tbody>';
+    folders.forEach(f => {
+      h2 += '<tr>'
+        + '<td class="name-cell">' + escapeHtml(f.name) + '/</td>'
+        + '<td style="font-size:11px">tile set</td>'
+        + '<td class="actions">'
+        + '<a href="' + escapeHtml(f.html_url) + '" target="_blank" class="btn btn-mini btn-secondary">Voir GitHub</a> '
+        + '<button class="btn btn-mini btn-danger" data-del-raster="' + escapeHtml(f.name) + '">Supprimer</button>'
+        + '</td></tr>';
+    });
+    files.forEach(f => {
+      h2 += '<tr>'
+        + '<td class="name-cell">' + escapeHtml(f.name) + ' <span style="color:#888;font-size:10px">(' + Math.round(f.size/1024) + ' Ko)</span></td>'
+        + '<td style="font-size:11px">fichier</td>'
+        + '<td class="actions"><a href="' + escapeHtml(f.html_url) + '" target="_blank" class="btn btn-mini btn-secondary">Voir</a></td></tr>';
+    });
+    h2 += '</tbody></table>';
+    h2 += '<div style="margin-top:12px;font-size:12px;color:#5a3a1a"><b>Pour ajouter un raster :</b> génère les tiles via <code>raster_to_tiles.py</code> en local, puis push le dossier vers le repo <code>' + GITHUB_REPO + '</code>. Il apparaîtra ici automatiquement.</div>';
+    document.getElementById('rastersArea').innerHTML = h2;
+    document.querySelectorAll('button[data-del-raster]').forEach(b => b.onclick = () => onDeleteRaster(b.dataset.delRaster));
+  } catch (err) {
+    document.getElementById('rastersArea').innerHTML = '<div class="loader" style="color:#c00">Erreur GitHub API : ' + escapeHtml(err.message) + '</div>';
+  }
+}
+
+async function onDeleteRaster(folderName) {
+  const pat = localStorage.getItem(GITHUB_PAT_KEY);
+  if (!pat) { showStatus('Token GitHub requis. Configure-le d\'abord.', 'error'); return; }
+  if (!confirm('Supprimer le dossier "' + folderName + '" du repo GitHub ?\n\nCela supprime TOUS les fichiers du dossier (peut être beaucoup). IRRÉVERSIBLE sur GitHub Pages (mais récupérable via git history).')) return;
+  showStatus('Suppression en cours…', 'success');
+  try {
+    const allFiles = await listFolderRecursive(folderName);
+    if (allFiles.length === 0) { showStatus('Dossier vide', 'success'); return; }
+    if (!confirm(allFiles.length + ' fichier(s) à supprimer. Continuer ?')) return;
+    let deleted = 0;
+    for (const f of allFiles) {
+      const r = await fetch(`https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/${f.path}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': 'Bearer ' + pat, 'Accept': 'application/vnd.github+json' },
+        body: JSON.stringify({ message: 'admin: delete ' + f.path, sha: f.sha })
+      });
+      if (r.ok) deleted++;
+    }
+    showStatus(deleted + '/' + allFiles.length + ' fichier(s) supprimé(s)', 'success');
+    setTimeout(() => renderRasters(), 1500);
+  } catch (err) { showStatus('Erreur : ' + err.message, 'error'); }
+}
+
+async function renderProjetRasters() {
+  const area = document.getElementById('projetRastersArea');
+  if (!area) return;
+  try {
+    const rows = await rpc('admin_list_projet_rasters', { p_projet_id: null });
+    if (!rows || !rows.length) { area.innerHTML = '<div style="font-size:12px;color:#888">Aucun raster lié à un projet.</div>'; return; }
+    window._prById = {};
+    const BLENDS = ['normal', 'multiply', 'screen', 'overlay', 'darken', 'lighten'];
+    function rowHtml(r) {
+      window._prById[r.id] = r;
+      const pn = (projets.find(p => p.id == r.projet_id) || {}).nom || ('#' + r.projet_id);
+      const editable = !!(r.image_url && r.bounds_json);
+      const img = r.image_url
+        ? ('<a href="' + escapeHtml(r.image_url) + '" target="_blank">' + escapeHtml(r.image_url.split('/').pop()) + '</a>')
+        : ('tuiles: ' + escapeHtml(r.raster_folder || '-'));
+      const dis = editable ? '' : ' disabled';
+      const blendOpts = BLENDS.map(b => '<option value="' + b + '"' + ((r.blend_mode || 'normal') === b ? ' selected' : '') + '>' + b + '</option>').join('');
+      return '<tr data-pr-id="' + r.id + '">'
+        + '<td>' + escapeHtml(pn) + ' <span style="color:#888;font-size:10px">#' + r.projet_id + '</span></td>'
+        + '<td class="name-cell">' + escapeHtml(r.nom_affiche || '') + '</td>'
+        + '<td style="font-size:11px">' + img + '</td>'
+        + '<td><input class="pr-ordre" type="number" step="1" value="' + (r.ordre != null ? r.ordre : 100) + '" style="width:56px;padding:2px"' + dis + '></td>'
+        + '<td><input class="pr-opa" type="number" min="0" max="1" step="0.05" value="' + (r.opacity != null ? r.opacity : 0.85) + '" style="width:60px;padding:2px"' + dis + '></td>'
+        + '<td><select class="pr-blend" style="padding:2px"' + dis + '>' + blendOpts + '</select></td>'
+        + '<td style="text-align:center"><input class="pr-vis" type="checkbox"' + (r.visible_default !== false ? ' checked' : '') + dis + '></td>'
+        + '<td><input class="pr-grp" value="' + escapeHtml(r.group_name || '') + '" style="width:100px;padding:2px"' + dis + '></td>'
+        + '<td><button class="btn btn-mini" data-toggle-actif="' + r.id + '" data-cur="' + (r.actif !== false ? 1 : 0) + '" style="background:' + (r.actif !== false ? '#2e7d32' : '#999') + ';color:#fff" title="Actif = chargé sur la carte ; inactif = pas chargé du tout">' + (r.actif !== false ? 'actif' : 'inactif') + '</button></td>'
+        + '<td class="actions">'
+        + (editable ? '<button class="btn btn-mini btn-primary" data-save-pr="' + r.id + '">Enregistrer</button> ' : '<span style="font-size:10px;color:#999" title="Raster en tuiles : édition via SQL">tuiles</span> ')
+        + '<button class="btn btn-mini btn-danger" data-unlink-pr="' + r.id + '">Retirer</button>'
+        + '</td>'
+        + '</tr>';
+    }
+    const groups = {}, order = [];
+    rows.forEach(r => {
+      const g = (r.group_name && String(r.group_name).trim()) ? String(r.group_name).trim() : 'Sans groupe';
+      if (!groups[g]) { groups[g] = []; order.push(g); }
+      groups[g].push(r);
+    });
+    order.sort((a, b) => a.localeCompare(b));
+    order.forEach(g => groups[g].sort((a, b) =>
+      ((a.ordre || 0) - (b.ordre || 0)) || String(a.nom_affiche || '').localeCompare(String(b.nom_affiche || ''))));
+    let h = '<div style="font-size:11px;color:#888;margin-bottom:4px">Rasters groupés par catégorie (clic sur l\'en-tête = plier/déplier). Modifie ordre / opacité / fusion / visibilité / groupe puis <b>Enregistrer</b> (durable, visible par tous). Ordre plus grand = au-dessus.</div>';
+    h += '<table class="matrix"><thead><tr><th>Projet</th><th class="name-col">Nom</th><th>Image</th><th>Ordre</th><th>Opac.</th><th>Fusion</th><th>Visible</th><th>Groupe</th><th>Actif</th><th>Action</th></tr></thead>';
+    order.forEach((g, gi) => {
+      const gl = groups[g];
+      const gid = 'prg' + gi;
+      h += '<tbody data-prgroup="' + gid + '">';
+      h += '<tr class="pr-grp-header" style="cursor:pointer;background:#efe7d8">'
+        + '<td colspan="10" style="font-weight:700;color:#5a3a1a;font-size:11px;text-transform:uppercase;letter-spacing:.5px;padding:6px 8px;border-top:2px solid #d8cbb2">'
+        + '<span class="pr-caret" style="display:inline-block;width:12px">▾</span> '
+        + escapeHtml(g) + ' <span style="color:#8b7355;font-weight:400">(' + gl.length + ')</span></td></tr>';
+      gl.forEach(r => { h += rowHtml(r); });
+      h += '</tbody>';
+    });
+    h += '</table>';
+    area.innerHTML = h;
+    area.querySelectorAll('button[data-unlink-pr]').forEach(b => b.onclick = () => onUnlinkProjetRaster(b.dataset.unlinkPr));
+    area.querySelectorAll('button[data-toggle-actif]').forEach(b => b.onclick = () => onToggleProjetRasterActif(b.dataset.toggleActif, b.dataset.cur === '1'));
+    area.querySelectorAll('button[data-save-pr]').forEach(b => b.onclick = () => onSaveProjetRaster(b.dataset.savePr));
+    area.querySelectorAll('tr.pr-grp-header').forEach(hdr => hdr.onclick = () => {
+      const tb = hdr.parentNode;
+      const collapsed = tb.classList.toggle('pr-collapsed');
+      const caret = hdr.querySelector('.pr-caret');
+      if (caret) caret.textContent = collapsed ? '▸' : '▾';
+      tb.querySelectorAll('tr:not(.pr-grp-header)').forEach(tr => { tr.style.display = collapsed ? 'none' : ''; });
+    });
+  } catch (err) {
+    area.innerHTML = '<div class="loader" style="color:#c00">Erreur : ' + escapeHtml(err.message) + '</div>';
+  }
+}
+
+const OVERLAYS_INDEX_URL = 'https://clairecasanova-rgb.github.io/raster-tiles-corse/overlays/index.json';
+async function populateProjetRasterForm() {
+  const selP = document.getElementById('prProjet');
+  if (selP) selP.innerHTML = (projets || []).map(p => '<option value="' + p.id + '">#' + p.id + ' ' + escapeHtml(p.nom) + '</option>').join('');
+  const selR = document.getElementById('prRaster');
+  if (!selR) return;
+  try {
+    const r = await fetch(OVERLAYS_INDEX_URL + '?t=' + Date.now());
+    if (!r.ok) throw new Error('index.json ' + r.status);
+    const idx = await r.json();
+    const ovs = (idx.overlays || []).slice().sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+    selR.innerHTML = '<option value="">- choisir un raster -</option>'
+      + ovs.map(o => '<option value="' + escapeHtml(o.url) + '" data-name="' + escapeHtml(o.name)
+        + '" data-bounds="' + escapeHtml(JSON.stringify(o.bounds)) + '">' + escapeHtml(o.name) + '</option>').join('');
+    selR.onchange = () => {
+      const o = selR.options[selR.selectedIndex];
+      const nom = document.getElementById('prNom');
+      if (o && o.dataset && o.dataset.name && nom) nom.value = o.dataset.name;
+    };
+    const msg = document.getElementById('prFormMsg');
+    if (msg) msg.textContent = ovs.length + ' raster(s) disponible(s) (générés depuis la Série A). Pour en ajouter d\'autres, demande-le.';
+  } catch (err) {
+    selR.innerHTML = '<option value="">Erreur index.json</option>';
+    const msg = document.getElementById('prFormMsg');
+    if (msg) msg.textContent = 'Erreur chargement index.json : ' + err.message;
+  }
+}
+
+async function onLinkProjetRaster() {
+  const selR = document.getElementById('prRaster');
+  const o = selR && selR.options[selR.selectedIndex];
+  if (!o || !o.value) { showStatus('Choisis un raster', 'error'); return; }
+  let bounds;
+  try { bounds = JSON.parse(o.dataset.bounds); } catch (e) { showStatus('Bounds invalides', 'error'); return; }
+  const nom = (document.getElementById('prNom').value || o.dataset.name || '').trim();
+  const groupe = (document.getElementById('prGroupe').value || 'LiDAR Serie A').trim();
+  const op = parseFloat(document.getElementById('prOpa').value) || 0.85;
+  const blend = document.getElementById('prBlend').value || 'normal';
+  const ordreEl = document.getElementById('prOrdre');
+  const ordre = ordreEl && ordreEl.value !== '' ? parseInt(ordreEl.value, 10) : 100;
+  const visEl = document.getElementById('prVisible');
+  const visible = visEl ? visEl.checked : true;
+  const pids = Array.from(document.getElementById('prProjet').selectedOptions).map(x => parseInt(x.value, 10));
+  if (!pids.length) { showStatus('Choisis au moins un projet (Ctrl+clic pour plusieurs)', 'error'); return; }
+  let ok = 0;
+  for (const pid of pids) {
+    try {
+      await rpc('admin_link_image_to_projet', {
+        p_projet_id: pid, p_nom_affiche: nom, p_image_url: o.value,
+        p_bounds_json: bounds, p_opacity: op, p_blend_mode: blend,
+        p_group_name: groupe, p_ordre: isNaN(ordre) ? 100 : ordre, p_visible_default: visible
+      });
+      ok++;
+    } catch (err) { showStatus('Erreur projet #' + pid + ' : ' + err.message, 'error'); }
+  }
+  if (ok) showStatus(ok + ' liaison(s) créée(s)', 'success');
+  renderProjetRasters();
+}
+
+async function onSaveProjetRaster(id) {
+  const r = (window._prById || {})[id];
+  const tr = document.querySelector('tr[data-pr-id="' + id + '"]');
+  if (!r || !tr) return;
+  if (!r.image_url || !r.bounds_json) { showStatus('Raster en tuiles : édition via SQL', 'error'); return; }
+  const ordreV = tr.querySelector('.pr-ordre').value;
+  const ordre = ordreV !== '' ? parseInt(ordreV, 10) : 100;
+  const opa = parseFloat(tr.querySelector('.pr-opa').value);
+  const blend = tr.querySelector('.pr-blend').value || 'normal';
+  const vis = tr.querySelector('.pr-vis').checked;
+  const grp = (tr.querySelector('.pr-grp').value || '').trim() || null;
+  try {
+    await rpc('admin_link_image_to_projet', {
+      p_projet_id: r.projet_id, p_nom_affiche: r.nom_affiche,
+      p_image_url: r.image_url, p_bounds_json: r.bounds_json,
+      p_opacity: isNaN(opa) ? 0.85 : opa, p_blend_mode: blend,
+      p_group_name: grp, p_ordre: isNaN(ordre) ? 100 : ordre,
+      p_visible_default: vis
+    });
+    showStatus('Raster mis à jour', 'success');
+    renderProjetRasters();
+  } catch (err) { showStatus('Erreur : ' + err.message, 'error'); }
+}
+
+async function onUnlinkProjetRaster(id) {
+  if (!confirm('Retirer ce raster du projet ?')) return;
+  try {
+    await rpc('admin_unlink_projet_raster', { p_id: parseInt(id, 10) });
+    showStatus('Raster retiré', 'success');
+    renderProjetRasters();
+  } catch (err) { showStatus('Erreur : ' + err.message, 'error'); }
+}
+
+async function onToggleProjetRasterActif(id, cur) {
+  try {
+    await rpc('admin_set_projet_raster_actif', { p_id: parseInt(id, 10), p_actif: !cur });
+    showStatus(!cur ? 'Raster activé' : 'Raster désactivé', 'success');
+    renderProjetRasters();
+  } catch (err) { showStatus('Erreur : ' + err.message, 'error'); }
+}
+
+async function listFolderRecursive(folderPath) {
+  const r = await fetch(`https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/${folderPath}`);
+  if (!r.ok) return [];
+  const items = await r.json();
+  let all = [];
+  for (const item of items) {
+    if (item.type === 'file') all.push({ path: item.path, sha: item.sha });
+    else if (item.type === 'dir') {
+      const sub = await listFolderRecursive(item.path);
+      all = all.concat(sub);
+    }
+  }
+  return all;
+}
+
+async function renderDashboard() {
+  const el = document.getElementById('tab-dashboard');
+  if (!globalStats) { el.innerHTML = '<div class="loader">Chargement stats…</div>'; return; }
+  let h = '<div class="stat-grid">';
+  const cards = [
+    { l: 'Projets', v: globalStats.nb_projets },
+    { l: 'Cartes', v: globalStats.nb_cartes },
+    { l: 'Points', v: globalStats.nb_points },
+    { l: 'Corrections', v: globalStats.nb_corrections },
+    { l: 'Lexique', v: globalStats.nb_lexique },
+    { l: 'Définitions', v: globalStats.nb_definitions },
+    { l: 'Assoc. lex.', v: globalStats.nb_associations_lex },
+    { l: 'Sources biblio', v: globalStats.nb_sources },
+    { l: 'Catégories', v: globalStats.nb_categories },
+    { l: 'Sélections', v: globalStats.nb_saved_sel },
+  ];
+  cards.forEach(c => { h += '<div class="stat-card"><div class="label">' + c.l + '</div><div class="value">' + (c.v || 0).toLocaleString('fr-FR') + '</div></div>'; });
+  h += '</div>';
+  h += '<div class="chart-grid">';
+  h += '<div class="chart-wrap"><h3>Points par projet (top 10)</h3><canvas id="chartPointsProjet"></canvas></div>';
+  h += '<div class="chart-wrap"><h3>Points par catégorie (top 10)</h3><canvas id="chartPointsCateg"></canvas></div>';
+  h += '<div class="chart-wrap"><h3>Activité (30 derniers jours)</h3><canvas id="chartTimeline"></canvas></div>';
+  h += '<div class="chart-wrap"><h3>Top contributeurs</h3><canvas id="chartTopContribs"></canvas></div>';
+  h += '</div>';
+  h += '<div class="block"><h2>Heatmap des points</h2><div id="heatmapDashboard" style="height:380px;border-radius:4px;border:1px solid #e5ddd0"></div></div>';
+  el.innerHTML = h;
+  Object.values(chartInstances).forEach(c => { try { c.destroy(); } catch(e){} });
+  chartInstances = {};
+  try {
+    const perProj = await rpc('admin_stats_per_projet', {});
+    const top10 = perProj.filter(p => p.nb_points > 0).slice(0, 10);
+    chartInstances.proj = new Chart(document.getElementById('chartPointsProjet'), {
+      type: 'bar',
+      data: { labels: top10.map(p => p.projet_nom), datasets: [{ label: 'Points', data: top10.map(p => p.nb_points), backgroundColor: '#8b4513' }] },
+      options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true } } }
+    });
+  } catch (e) { console.warn('chart projets:', e); }
+  try {
+    const topCat = await rpc('admin_stats_top_categories', { p_limit: 10 });
+    chartInstances.cat = new Chart(document.getElementById('chartPointsCateg'), {
+      type: 'bar',
+      data: { labels: topCat.map(c => c.categorie), datasets: [{ label: 'Points', data: topCat.map(c => c.nb), backgroundColor: '#c47e3e' }] },
+      options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true } } }
+    });
+  } catch (e) { console.warn('chart categ:', e); }
+  try {
+    const timeline = await rpc('admin_activity_timeline', { p_days: 30 });
+    chartInstances.timeline = new Chart(document.getElementById('chartTimeline'), {
+      type: 'line',
+      data: {
+        labels: timeline.map(t => t.day),
+        datasets: [
+          { label: 'Points', data: timeline.map(t => t.nb_points), borderColor: '#8b4513', backgroundColor: 'rgba(139,69,19,0.1)', tension: 0.2, fill: true },
+          { label: 'Corrections', data: timeline.map(t => t.nb_corrections), borderColor: '#c47e3e', backgroundColor: 'rgba(196,126,62,0.1)', tension: 0.2, fill: true }
+        ]
+      },
+      options: { plugins: { legend: { display: true, position: 'bottom' } }, scales: { y: { beginAtZero: true } } }
+    });
+  } catch (e) { console.warn('chart timeline:', e); }
+  try {
+    const tops = await rpc('admin_top_contributors', { p_limit: 8 });
+    chartInstances.contribs = new Chart(document.getElementById('chartTopContribs'), {
+      type: 'bar',
+      data: {
+        labels: tops.map(t => t.auteur),
+        datasets: [
+          { label: 'Points', data: tops.map(t => t.nb_points), backgroundColor: '#8b4513' },
+          { label: 'Corrections', data: tops.map(t => t.nb_corrections), backgroundColor: '#c47e3e' }
+        ]
+      },
+      options: { indexAxis: 'y', plugins: { legend: { display: true, position: 'bottom' } }, scales: { x: { beginAtZero: true, stacked: true }, y: { stacked: true } } }
+    });
+  } catch (e) { console.warn('chart contribs:', e); }
+  try {
+    const pts = await rpc('admin_points_for_heatmap', { p_limit: 5000 });
+    const heatEl = document.getElementById('heatmapDashboard');
+    if (heatEl && pts.length > 0) {
+      if (chartInstances.heatmap) { chartInstances.heatmap.remove(); }
+      const map = L.map(heatEl, { zoomControl: true }).setView([42.15, 9.1], 9);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OSM', maxZoom: 18 }).addTo(map);
+      const heatData = pts.filter(p => p.lat && p.lon).map(p => [parseFloat(p.lat), parseFloat(p.lon), 0.5]);
+      L.heatLayer(heatData, { radius: 18, blur: 22, maxZoom: 12 }).addTo(map);
+      const bounds = L.latLngBounds(heatData.map(p => [p[0], p[1]]));
+      if (bounds.isValid()) map.fitBounds(bounds, { padding: [20, 20] });
+      chartInstances.heatmap = map;
+    }
+  } catch (e) { console.warn('heatmap:', e); }
+}
+
+function renderMatrice() {
+  const el = document.getElementById('tab-matrice');
+  if (cartes.length === 0) { el.innerHTML = '<div class="block"><p>Aucune carte enregistrée.</p></div>'; return; }
+  let h = '<div class="block"><h2>Matrice projets × cartes</h2>';
+  h += '<div class="stats">' + projets.length + ' projets · ' + cartes.length + ' cartes · ' + associations.size + ' assoc. actives</div>';
+  h += '<div style="overflow-x:auto;margin-top:12px;"><table class="matrix">';
+  h += '<thead><tr><th class="name-col">Projet \\ Carte →</th>';
+  cartes.forEach(c => { h += '<th class="carte-col" title="' + escapeHtml(c.hash) + '">' + escapeHtml(c.nom) + '</th>'; });
+  h += '</tr></thead><tbody>';
+  projets.forEach(p => {
+    h += '<tr><td class="name-cell" title="ID ' + p.id + '">' + escapeHtml(p.nom) + '</td>';
+    cartes.forEach(c => {
+      const key = c.id + '-' + p.id;
+      const checked = associations.has(key);
+      h += '<td><input type="checkbox" data-carte="' + c.id + '" data-projet="' + p.id + '"' + (checked ? ' checked' : '') + '></td>';
+    });
+    h += '</tr>';
+  });
+  h += '</tbody></table></div></div>';
+  el.innerHTML = h;
+  el.querySelectorAll('table.matrix input[type="checkbox"]').forEach(cb => cb.addEventListener('change', onAssociationToggle));
+}
+async function onAssociationToggle(e) {
+  const cb = e.target;
+  const carteId = parseInt(cb.dataset.carte);
+  const projetId = parseInt(cb.dataset.projet);
+  cb.disabled = true;
+  try {
+    if (cb.checked) {
+      await rpc('admin_associate', { c_id: carteId, p_id: projetId });
+      associations.add(carteId + '-' + projetId);
+      showStatus('Association ajoutée', 'success');
+    } else {
+      await rpc('admin_dissociate', { c_id: carteId, p_id: projetId });
+      associations.delete(carteId + '-' + projetId);
+      showStatus('Association retirée', 'success');
+    }
+    refreshStatusBar();
+  } catch (err) { showStatus('Erreur : ' + err.message, 'error'); cb.checked = !cb.checked; }
+  finally { cb.disabled = false; }
+}
+
+function renderProjets() {
+  const el = document.getElementById('tab-projets');
+  let h = '<div class="block"><h2>Créer un projet</h2><div class="form-grid">';
+  h += '<label>Nom :</label><input type="text" id="newProjNom" placeholder="ex: Nouveau projet 2026">';
+  h += '<label>Description :</label><textarea id="newProjDesc" placeholder="Description (optionnelle)"></textarea>';
+  h += '</div><button class="btn" id="btnCreateProjet">Créer</button></div>';
+  h += '<div class="block"><h2>Projets (' + projets.length + ')</h2>';
+  if (projets.length === 0) h += '<div class="loader">Aucun projet.</div>';
+  else {
+    h += '<table class="matrix"><thead><tr><th>ID</th><th class="name-col">Nom</th><th>Description</th><th>Actions</th></tr></thead><tbody>';
+    projets.forEach(p => {
+      h += '<tr><td>' + p.id + '</td>'
+        + '<td class="name-cell">' + escapeHtml(p.nom) + '</td>'
+        + '<td style="text-align:left;font-size:11px;color:#777;max-width:280px;word-break:break-word;">' + escapeHtml(p.description || '-') + '</td>'
+        + '<td class="actions">'
+        + '<button class="btn btn-mini btn-secondary" data-rename-projet="' + p.id + '">Renommer</button> '
+        + '<button class="btn btn-mini btn-danger" data-delete-projet="' + p.id + '">Supprimer</button>'
+        + '</td></tr>';
+    });
+    h += '</tbody></table>';
+  }
+  h += '</div>';
+  el.innerHTML = h;
+  document.getElementById('btnCreateProjet').onclick = onCreateProjet;
+  el.querySelectorAll('button[data-rename-projet]').forEach(b => b.onclick = () => onRenameProjet(parseInt(b.dataset.renameProjet)));
+  el.querySelectorAll('button[data-delete-projet]').forEach(b => b.onclick = () => onDeleteProjet(parseInt(b.dataset.deleteProjet)));
+}
+async function onCreateProjet() {
+  const nom = document.getElementById('newProjNom').value.trim();
+  const desc = document.getElementById('newProjDesc').value.trim();
+  if (!nom) { showStatus('Le nom est obligatoire', 'error'); return; }
+  try {
+    await api('POST', 'projets', { nom: nom, description: desc || null });
+    showStatus('Projet créé', 'success');
+    await reloadAll();
+  } catch (err) { showStatus('Erreur : ' + err.message, 'error'); }
+}
+async function onRenameProjet(id) {
+  const p = projets.find(x => x.id === id); if (!p) return;
+  const n = prompt('Nom :', p.nom); if (n === null) return;
+  const d = prompt('Description :', p.description || ''); if (d === null) return;
+  try { await rpc('admin_update_projet', { p_id: id, p_nom: n.trim() || null, p_description: d.trim() || null }); showStatus('Modifié', 'success'); await reloadAll(); }
+  catch (err) { showStatus('Erreur : ' + err.message, 'error'); }
+}
+async function onDeleteProjet(id) {
+  const p = projets.find(x => x.id === id); if (!p) return;
+  if (!confirm('Supprimer DÉFINITIVEMENT "' + p.nom + '" ?\nCascade sur points + corrections. Irréversible.')) return;
+  try { await rpc('admin_delete_projet', { p_id: id }); showStatus('Supprimé', 'success'); await reloadAll(); }
+  catch (err) { showStatus('Erreur : ' + err.message, 'error'); }
+}
+
+let cartePreviewId = null;
+let carteStatsCache = null;
+
+async function renderCartes() {
+  const el = document.getElementById('tab-cartes');
+  if (carteStatsCache === null) {
+    try { carteStatsCache = await rpc('admin_stats_per_carte', {}); }
+    catch(e) { carteStatsCache = []; }
+  }
+  const statsById = {};
+  (carteStatsCache || []).forEach(s => { statsById[s.carte_id] = s; });
+  let h = '<div class="block"><h2>Cartes (' + cartes.length + ')</h2>';
+  h += '<div class="toolbar"><button class="btn btn-secondary btn-mini" id="detectOrphans">Détecter cartes avec URL 404 (orphelines)</button></div>';
+  if (cartes.length === 0) h += '<div class="loader">Aucune carte.</div>';
+  else {
+    h += '<table class="matrix"><thead><tr><th>ID</th><th class="name-col">Nom</th><th>Hash</th><th>Projets</th><th>Points</th><th>Dernière maj</th><th>URL</th><th>Actions</th></tr></thead><tbody>';
+    cartes.forEach(c => {
+      const url = c.url_github || '';
+      const s = statsById[c.id] || {};
+      h += '<tr><td>' + c.id + '</td>'
+        + '<td class="name-cell">' + escapeHtml(c.nom) + '</td>'
+        + '<td style="font-family:monospace;font-size:10px">' + escapeHtml(c.hash) + '</td>'
+        + '<td style="font-size:11px">' + (s.nb_projets || 0) + '</td>'
+        + '<td style="font-size:11px">' + (s.nb_points || 0).toLocaleString('fr-FR') + '</td>'
+        + '<td style="font-size:11px">' + (s.last_activity ? fmtDate(s.last_activity) : '-') + '</td>'
+        + '<td>' + (url ? '<a href="' + escapeHtml(url) + '" target="_blank" style="font-size:10px;color:#8b4513">→ ouvrir</a>' : '-') + '</td>'
+        + '<td class="actions">'
+        + '<button class="btn btn-mini btn-secondary" data-preview-carte="' + c.id + '">Aperçu</button> '
+        + (url ? '<button class="btn btn-mini btn-secondary" data-qr-carte="' + c.id + '" title="QR code">QR</button> ' : '')
+        + '<button class="btn btn-mini btn-secondary" data-defaults-carte="' + c.id + '">Défauts</button> '
+        + '<button class="btn btn-mini btn-secondary" data-rasters-carte="' + c.id + '">Rasters</button> '
+        + '<button class="btn btn-mini btn-secondary" data-rename-carte="' + c.id + '">Renommer</button> '
+        + '<button class="btn btn-mini btn-danger" data-delete-carte="' + c.id + '">Supprimer</button>'
+        + '</td></tr>';
+    });
+    h += '</tbody></table></div>';
+  }
+  if (cartePreviewId) {
+    const c = cartes.find(x => x.id === cartePreviewId);
+    if (c && c.url_github) {
+      h += '<div class="block"><h2>Aperçu : ' + escapeHtml(c.nom) + '</h2>';
+      h += '<iframe class="carte-preview" src="' + escapeHtml(c.url_github) + '" loading="lazy"></iframe></div>';
+    }
+  }
+  el.innerHTML = h;
+  el.querySelectorAll('button[data-rename-carte]').forEach(b => b.onclick = () => onRenameCarte(parseInt(b.dataset.renameCarte)));
+  el.querySelectorAll('button[data-delete-carte]').forEach(b => b.onclick = () => onDeleteCarte(parseInt(b.dataset.deleteCarte)));
+  el.querySelectorAll('button[data-preview-carte]').forEach(b => b.onclick = () => { cartePreviewId = parseInt(b.dataset.previewCarte); renderCartes(); });
+  el.querySelectorAll('button[data-defaults-carte]').forEach(b => b.onclick = () => onConfigCarteDefaults(parseInt(b.dataset.defaultsCarte)));
+  el.querySelectorAll('button[data-rasters-carte]').forEach(b => b.onclick = () => onConfigCarteRasters(parseInt(b.dataset.rastersCarte)));
+  el.querySelectorAll('button[data-qr-carte]').forEach(b => b.onclick = () => onShowCarteQr(parseInt(b.dataset.qrCarte)));
+  const orphanBtn = document.getElementById('detectOrphans');
+  if (orphanBtn) orphanBtn.onclick = onDetectOrphanCartes;
+}
+
+function onShowCarteQr(carteId) {
+  const c = cartes.find(x => x.id === carteId);
+  if (!c || !c.url_github) { showStatus('Cette carte n\'a pas d\'URL', 'error'); return; }
+  if (typeof qrcode === 'undefined') { showStatus('Lib QR non chargée', 'error'); return; }
+
+  let svg = '';
+  try {
+    const qr = qrcode(0, 'M');
+    qr.addData(c.url_github);
+    qr.make();
+    svg = qr.createSvgTag({ cellSize: 8, margin: 3, scalable: true });
+  } catch (e) { showStatus('QR génération échec : ' + e.message, 'error'); return; }
+
+  const overlay = document.createElement('div');
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;';
+  const modal = document.createElement('div');
+  modal.style.cssText = 'background:white;border-radius:8px;padding:24px;max-width:420px;width:92%;text-align:center;';
+  modal.innerHTML = '<h2 style="color:#5a3a1a;margin:0 0 12px;font-size:18px">' + escapeHtml(c.nom) + '</h2>'
+    + '<div id="qrBox" style="background:#fff;padding:10px;border:1px solid #e5ddd0;border-radius:6px;display:inline-block;margin-bottom:14px">' + svg + '</div>'
+    + '<div style="font-size:11px;color:#666;word-break:break-all;background:#faf6ee;padding:8px;border-radius:4px;margin-bottom:14px;font-family:Consolas,monospace">'
+    + escapeHtml(c.url_github) + '</div>'
+    + '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">'
+    + '<button class="btn btn-secondary btn-mini" id="qrCopyUrl">Copier l\'URL</button>'
+    + '<button class="btn btn-secondary btn-mini" id="qrDownloadSvg">SVG</button>'
+    + '<button class="btn btn-secondary btn-mini" id="qrDownloadPng">PNG</button>'
+    + '<button class="btn btn-mini" id="qrClose">Fermer</button>'
+    + '</div>';
+  overlay.appendChild(modal);
+  document.body.appendChild(overlay);
+
+  const close = () => document.body.removeChild(overlay);
+  document.getElementById('qrClose').onclick = close;
+  overlay.onclick = e => { if (e.target === overlay) close(); };
+
+  const svgEl = modal.querySelector('#qrBox svg');
+  if (svgEl) { svgEl.setAttribute('width', '280'); svgEl.setAttribute('height', '280'); svgEl.style.display = 'block'; }
+
+  document.getElementById('qrCopyUrl').onclick = () => {
+    navigator.clipboard.writeText(c.url_github).then(() => showStatus('URL copiée', 'success')).catch(() => showStatus('Copie échouée', 'error'));
+  };
+  document.getElementById('qrDownloadSvg').onclick = () => {
+    const blob = new Blob([svg], { type: 'image/svg+xml' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = 'qr-' + (c.nom || ('carte-' + c.id)).replace(/[^a-z0-9-]+/gi, '_') + '.svg';
+    a.click(); URL.revokeObjectURL(a.href);
+  };
+  document.getElementById('qrDownloadPng').onclick = () => {
+    const img = new Image();
+    const blob = new Blob([svg], { type: 'image/svg+xml' });
+    const url = URL.createObjectURL(blob);
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const size = 600;
+      canvas.width = size; canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, size, size);
+      ctx.drawImage(img, 0, 0, size, size);
+      URL.revokeObjectURL(url);
+      canvas.toBlob(pngBlob => {
+        const a = document.createElement('a'); a.href = URL.createObjectURL(pngBlob);
+        a.download = 'qr-' + (c.nom || ('carte-' + c.id)).replace(/[^a-z0-9-]+/gi, '_') + '.png';
+        a.click(); URL.revokeObjectURL(a.href);
+      }, 'image/png');
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); showStatus('Conversion PNG échouée', 'error'); };
+    img.src = url;
+  };
+}
+
+async function onDetectOrphanCartes() {
+  const btn = document.getElementById('detectOrphans');
+  btn.disabled = true; btn.textContent = 'Test des URLs en cours…';
+  const orphans = [];
+  for (const c of cartes) {
+    if (!c.url_github) { orphans.push({ ...c, reason: 'pas d\'URL' }); continue; }
+    try {
+      const r = await fetch(c.url_github, { method: 'HEAD' });
+      if (!r.ok) orphans.push({ ...c, reason: 'HTTP ' + r.status });
+    } catch(e) {
+      orphans.push({ ...c, reason: 'erreur réseau' });
+    }
+  }
+  btn.disabled = false; btn.textContent = 'Détecter cartes avec URL 404 (orphelines)';
+  if (orphans.length === 0) { showStatus('Toutes les URLs sont valides ✓', 'success'); return; }
+
+  let msg = orphans.length + ' carte(s) avec URL inaccessible :\n\n';
+  orphans.forEach(o => { msg += `  • id=${o.id} "${o.nom}" → ${o.reason}\n    ${o.url_github || '(vide)'}\n\n`; });
+  msg += 'Supprimer toutes ces cartes ? (cascade : associations + rasters liés)';
+  if (!confirm(msg)) return;
+
+  let deleted = 0;
+  for (const o of orphans) {
+    try {
+      await rpc('admin_delete_carte', { c_id: o.id });
+      deleted++;
+    } catch(e) { console.warn('delete fail', o.id, e); }
+  }
+  showStatus(deleted + '/' + orphans.length + ' carte(s) orpheline(s) supprimée(s)', 'success');
+  await reloadAll();
+}
+
+let _githubFoldersCache = null;
+async function fetchGithubFolders() {
+  if (_githubFoldersCache) return _githubFoldersCache;
+  try {
+    const r = await fetch(`https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/`);
+    if (!r.ok) throw new Error('GitHub ' + r.status);
+    const items = await r.json();
+    _githubFoldersCache = items.filter(i => i.type === 'dir').map(i => i.name).sort();
+    return _githubFoldersCache;
+  } catch(e) { console.warn('fetchGithubFolders:', e); return []; }
+}
+
+async function onConfigCarteRasters(carteId) {
+  const c = cartes.find(x => x.id === carteId); if (!c) return;
+  showStatus('Chargement…', 'success');
+  const [linked, available] = await Promise.all([
+    rpc('admin_list_carte_rasters', { p_carte_id: carteId }).catch(() => []),
+    fetchGithubFolders()
+  ]);
+  const linkedSet = new Set(linked.map(l => l.raster_folder));
+
+  const overlay = document.createElement('div');
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;';
+  const modal = document.createElement('div');
+  modal.style.cssText = 'background:white;border-radius:8px;padding:20px;max-width:760px;width:95%;max-height:85vh;overflow-y:auto;';
+  let h = '<h2 style="color:#5a3a1a;margin:0 0 12px">Rasters liés : ' + escapeHtml(c.nom) + '</h2>';
+  h += '<div style="font-size:11px;color:#888;margin-bottom:10px">Les rasters ajoutés ici apparaîtront en surcouche sur la carte (au prochain chargement). La carte doit être <b>régénérée au moins une fois après le patch JS</b> pour que le fetch dynamique fonctionne.</div>';
+
+  h += '<h3 style="color:#5a3a1a;margin:14px 0 6px">Rasters liés (' + linked.length + ')</h3>';
+  if (linked.length === 0) {
+    h += '<div style="font-size:12px;color:#888;padding:8px">Aucun raster lié à cette carte.</div>';
+  } else {
+    h += '<table class="matrix"><thead><tr><th class="name-col">Dossier</th><th>Affiché</th><th>Blend</th><th>Opacité</th><th>Visible</th><th>Ordre</th><th>Action</th></tr></thead><tbody>';
+    linked.forEach(l => {
+      h += '<tr><td class="name-cell">' + escapeHtml(l.raster_folder) + '</td>'
+        + '<td style="font-size:11px">' + escapeHtml(l.nom_affiche || l.raster_folder) + '</td>'
+        + '<td style="font-size:11px">' + escapeHtml(l.blend_mode) + '</td>'
+        + '<td style="font-size:11px">' + (l.opacity != null ? parseFloat(l.opacity).toFixed(2) : '1.00') + '</td>'
+        + '<td>' + (l.visible_default ? '✓' : '✗') + '</td>'
+        + '<td style="font-size:11px">' + (l.ordre || 100) + '</td>'
+        + '<td class="actions">'
+        + '<button class="btn btn-mini btn-secondary" data-edit-link="' + l.id + '">✎</button> '
+        + '<button class="btn btn-mini btn-danger" data-unlink="' + l.id + '">×</button>'
+        + '</td></tr>';
+    });
+    h += '</tbody></table>';
+  }
+
+  h += '<h3 style="color:#5a3a1a;margin:18px 0 6px">+ Ajouter un raster</h3>';
+  const availOpts = available.filter(f => !linkedSet.has(f)).map(f => '<option value="' + escapeHtml(f) + '">' + escapeHtml(f) + '</option>').join('');
+  if (!availOpts) {
+    h += '<div style="font-size:12px;color:#888">Tous les rasters disponibles sont déjà liés.</div>';
+  } else {
+    h += '<div style="display:grid;grid-template-columns:auto 1fr;gap:6px 10px;font-size:12px;align-items:center;background:#faf7f2;padding:10px;border-radius:6px;">'
+      + '<label>Raster :</label><select id="newRasterFolder">' + availOpts + '</select>'
+      + '<label>Nom affiché :</label><input type="text" id="newRasterNom" placeholder="(= nom dossier)">'
+      + '<label>Blend mode :</label><select id="newRasterBlend">'
+      +   '<option value="normal">normal</option><option value="multiply">multiply</option>'
+      +   '<option value="darken">darken</option><option value="screen">screen</option>'
+      +   '<option value="overlay">overlay</option></select>'
+      + '<label>Opacité :</label><input type="number" id="newRasterOpacity" min="0" max="1" step="0.1" value="1.0" style="width:80px">'
+      + '<label>Ordre :</label><input type="number" id="newRasterOrdre" value="100" style="width:80px">'
+      + '<label>Visible par défaut :</label><input type="checkbox" id="newRasterVisible" checked>'
+      + '</div>'
+      + '<div style="margin-top:8px"><button class="btn btn-mini" id="newRasterAdd">+ Ajouter à cette carte</button> '
+      + '<button class="btn btn-mini btn-secondary" id="newRasterBulk">+ Ajouter à plusieurs cartes...</button></div>';
+  }
+
+  h += '<div style="margin-top:16px;text-align:right"><button class="btn btn-secondary btn-mini" id="rstClose">Fermer</button></div>';
+
+  modal.innerHTML = h;
+  overlay.appendChild(modal);
+  document.body.appendChild(overlay);
+  const close = () => document.body.removeChild(overlay);
+
+  document.getElementById('rstClose').onclick = close;
+
+  document.querySelectorAll('button[data-unlink]').forEach(b => b.onclick = async () => {
+    if (!confirm('Détacher ce raster de la carte ?')) return;
+    try { await rpc('admin_unlink_raster', { p_id: parseInt(b.dataset.unlink) });
+      showStatus('Détaché', 'success'); close(); onConfigCarteRasters(carteId); }
+    catch(err) { showStatus('Erreur : ' + err.message, 'error'); }
+  });
+
+  document.querySelectorAll('button[data-edit-link]').forEach(b => b.onclick = async () => {
+    const l = linked.find(x => x.id == b.dataset.editLink);
+    if (!l) return;
+    const blend = prompt('Blend mode (normal/multiply/darken/screen/overlay) :', l.blend_mode || 'normal'); if (blend === null) return;
+    const op = prompt('Opacité (0-1) :', l.opacity != null ? l.opacity : '1.0'); if (op === null) return;
+    const ordre = prompt('Ordre (z-index) :', l.ordre || 100); if (ordre === null) return;
+    const vis = confirm('Visible par défaut ? OK = oui, Annuler = non');
+    try {
+      await rpc('admin_link_raster_to_carte', {
+        p_carte_id: carteId, p_raster_folder: l.raster_folder,
+        p_nom_affiche: l.nom_affiche, p_blend_mode: blend, p_opacity: parseFloat(op) || 1.0,
+        p_ordre: parseInt(ordre) || 100, p_visible_default: vis
+      });
+      showStatus('Modifié', 'success'); close(); onConfigCarteRasters(carteId);
+    } catch(err) { showStatus('Erreur : ' + err.message, 'error'); }
+  });
+
+  const addBtn = document.getElementById('newRasterAdd');
+  if (addBtn) addBtn.onclick = async () => {
+    const folder = document.getElementById('newRasterFolder').value;
+    const nom = document.getElementById('newRasterNom').value.trim() || null;
+    const blend = document.getElementById('newRasterBlend').value;
+    const op = parseFloat(document.getElementById('newRasterOpacity').value) || 1.0;
+    const ordre = parseInt(document.getElementById('newRasterOrdre').value) || 100;
+    const vis = document.getElementById('newRasterVisible').checked;
+    try {
+      await rpc('admin_link_raster_to_carte', {
+        p_carte_id: carteId, p_raster_folder: folder, p_nom_affiche: nom,
+        p_blend_mode: blend, p_opacity: op, p_ordre: ordre, p_visible_default: vis
+      });
+      showStatus('Raster lié à ' + c.nom, 'success'); close(); onConfigCarteRasters(carteId);
+    } catch(err) { showStatus('Erreur : ' + err.message, 'error'); }
+  };
+
+  const bulkBtn = document.getElementById('newRasterBulk');
+  if (bulkBtn) bulkBtn.onclick = async () => {
+    const folder = document.getElementById('newRasterFolder').value;
+    const blend = document.getElementById('newRasterBlend').value;
+    const op = parseFloat(document.getElementById('newRasterOpacity').value) || 1.0;
+    const vis = document.getElementById('newRasterVisible').checked;
+    const cartesList = cartes.map(c => c.id + ': ' + c.nom).join('\n');
+    const input = prompt('IDs des cartes (séparées par virgule) pour lier "' + folder + '" :\n\n' + cartesList);
+    if (!input) return;
+    const ids = input.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n));
+    if (ids.length === 0) return;
+    try {
+      const n = await rpc('admin_bulk_link_raster', {
+        p_carte_ids: ids, p_raster_folder: folder,
+        p_blend_mode: blend, p_opacity: op, p_visible_default: vis
+      });
+      showStatus(n + ' carte(s) liée(s) au raster', 'success'); close();
+    } catch(err) { showStatus('Erreur : ' + err.message, 'error'); }
+  };
+}
+
+const COMMON_BASE_MAPS = [
+  'OpenStreetMap', 'OpenTopoMap', 'IGN Plan v2', 'Satellite (Esri)',
+  'Satellite IGN (HD)', 'IGN Orthophoto HD', 'Plan IGN J+1', 'Photo IGN'
+];
+const COMMON_OVERLAYS = [
+  'Toponymes (clusters)', 'Toponymes (polygones)', 'Parcelles toponymes',
+  'Cadastre (Parcelles)', 'Cadastre actuel',
+  'Cadastre napoleonien (XIXe)', 'Cadastre napoléonien',
+  'Plan Terrier (XVIIIe)', 'Plan Terrier',
+  'MNT LiDAR HD (ombrage)', 'MNT LiDAR HD',
+  'Tous les toponymes', 'Reliefs (Mapzen)', 'Ombrage'
+];
+const COMMON_LAYERS = [...COMMON_BASE_MAPS, ...COMMON_OVERLAYS];
+const DEFAUTS_FONCTIONS_OFF = { '2b273.html': ['rapport', 'export_complet'] };
+const NOUVELLES_FONCTIONS = { chronique: '2026-12-10' };
+const FONCTIONS_CARTE = [
+  ['rapport', 'Rapport', 'Onglet Sélection : bouton « Rapport » et génération du rapport'],
+  ['export_complet', 'Export complet', 'Onglet Sélection : bouton « Export complet »'],
+  ['export_selection', 'Exports GeoJSON et JSON de la sélection', 'Onglet Sélection : boutons « GeoJSON » et « JSON »'],
+  ['copie_projet', 'Copier vers un autre projet', 'Onglet Sélection'],
+  ['export_modifs', 'Exports des modifications', 'Onglet Modifs : boutons « JSON » et « GeoJSON »'],
+  ['import_modifs', 'Import', 'Onglet Modifs : bouton « Importer »'],
+  ['gpx', 'Export GPX', 'Liste des éléments : bouton « GPX »'],
+  ['lexique', 'Lexique', 'Onglet Lexique et son bouton flottant'],
+  ['creation_projet', 'Création de projet', 'Onglet Projet : rubrique « Créer un nouveau projet »'],
+  ['diffusion', 'Diffusion de la carte', 'Onglet Projet : QR code et copie de l\'adresse'],
+  ['plan_terrier', 'Plan Terrier (registres)', 'Fiche : rubrique « Plan Terrier » et visionneuse des registres des Archives de Corse'],
+  ['chronique', 'Chronique de Giovanni della Grossa', 'Fiche : rubrique « Chronique de Giovanni della Grossa » et fenêtre de lecture du texte']
+];
+
+async function onConfigCarteDefaults(carteId) {
+  const c = cartes.find(x => x.id === carteId); if (!c) return;
+  let state = {}, creeLe = null;
+  try {
+    const r = await api('GET', 'cartes?select=default_state,layers_available,communes_disponibles,created_at&id=eq.' + carteId);
+    if (r && r[0]) { state = r[0].default_state || {}; creeLe = r[0].created_at || null; }
+  } catch(e) {}
+
+  const associatedProjects = projets.filter(p => associations.has(carteId + '-' + p.id));
+
+  let categoriesPerso = [];
+  let catsByProject = {};
+  if (associatedProjects.length > 0) {
+    const projIds = associatedProjects.map(p => p.id);
+    try {
+      const rows = await api('GET', 'custom_features?select=category,projet_id&projet_id=in.(' + projIds.join(',') + ')&limit=20000');
+      const setAll = new Set();
+      const perProjet = {};
+      (rows || []).forEach(r => {
+        if (!r.category) return;
+        setAll.add(r.category);
+        const proj = associatedProjects.find(p => p.id === r.projet_id);
+        const pname = proj ? proj.nom : '#' + r.projet_id;
+        if (!perProjet[pname]) perProjet[pname] = new Set();
+        perProjet[pname].add(r.category);
+      });
+      categoriesPerso = Array.from(setAll).sort();
+      Object.keys(perProjet).forEach(p => { catsByProject[p] = Array.from(perProjet[p]).sort(); });
+    } catch(e) { console.warn('fetch categories:', e); }
+  }
+
+  const overlay = document.createElement('div');
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;';
+  const modal = document.createElement('div');
+  modal.style.cssText = 'background:white;border-radius:8px;padding:20px;max-width:600px;width:90%;max-height:80vh;overflow-y:auto;';
+  let h = '<h2 style="color:#5a3a1a;margin:0 0 12px">Défauts : ' + escapeHtml(c.nom) + '</h2>';
+
+  let pOpts = '<option value="">(auto : projet le plus actif)</option>';
+  associatedProjects.forEach(p => {
+    const sel = state.projet_override == p.id ? ' selected' : '';
+    pOpts += '<option value="' + p.id + '"' + sel + '>' + escapeHtml(p.nom) + '</option>';
+  });
+  h += '<div class="form-grid"><label>Projet par défaut :</label><select id="dfPrjOverride">' + pOpts + '</select></div>';
+
+  h += '<h3 style="margin-top:16px">Calques au chargement</h3>';
+  h += '<div style="font-size:11px;color:#888;margin-bottom:6px">Pour chaque calque : <b>auto</b> = pas de surcharge / <b>visible</b> = coché par défaut / <b>masqué</b> = décoché par défaut</div>';
+  const currentLayers = state.layers || {};
+  const renderLayerRow = (name, group) => {
+    const cur = name in currentLayers ? currentLayers[name] : null;
+    return '<div style="margin:3px 0;font-size:12px;display:flex;gap:6px;align-items:center">'
+      + '<select class="dfLayerState" data-name="' + escapeHtml(name) + '" style="font-size:11px">'
+      + '<option value=""' + (cur === null ? ' selected' : '') + '>(auto)</option>'
+      + '<option value="true"' + (cur === true ? ' selected' : '') + '>visible</option>'
+      + '<option value="false"' + (cur === false ? ' selected' : '') + '>masqué</option>'
+      + '</select>'
+      + '<span>' + escapeHtml(name) + '</span>'
+      + (group ? '<span style="color:#888;font-size:10px">(' + group + ')</span>' : '')
+      + '</div>';
+  };
+  const renderGroupTitle = (title, count) => '<div style="font-size:11px;color:#5a3a1a;font-weight:600;margin:10px 0 4px;border-bottom:1px solid #e5ddd0;padding-bottom:3px">' + escapeHtml(title) + (count ? ' (' + count + ')' : '') + '</div>';
+  h += '<div id="dfLayersRows" style="max-height:400px;overflow-y:auto;border:1px solid #e5ddd0;padding:8px;border-radius:4px;">';
+  h += '<div style="margin-bottom:8px"><button class="btn btn-mini btn-secondary" id="dfScanLayers" type="button">Scanner la carte en ligne pour détecter les vrais calques</button></div>';
+  h += renderGroupTitle('Fond de cartes', null);
+  COMMON_BASE_MAPS.forEach(name => { h += renderLayerRow(name, 'base'); });
+  h += renderGroupTitle('Superpositions', null);
+  COMMON_OVERLAYS.forEach(name => { h += renderLayerRow(name, 'overlay'); });
+  const projetNames = Object.keys(catsByProject).sort();
+  if (projetNames.length > 0) {
+    projetNames.forEach(pname => {
+      h += renderGroupTitle(pname, catsByProject[pname].length);
+      catsByProject[pname].forEach(cat => { h += renderLayerRow(cat, 'catégorie'); });
+    });
+  }
+  const known = new Set([...COMMON_LAYERS, ...categoriesPerso]);
+  const customLayers = Object.keys(currentLayers).filter(k => !known.has(k));
+  if (customLayers.length > 0) {
+    h += renderGroupTitle('Autres calques', customLayers.length);
+    customLayers.forEach(name => { h += renderLayerRow(name, ''); });
+  }
+  h += '</div>';
+  h += '<div style="margin-top:6px"><input type="text" id="dfNewLayer" placeholder="Ajouter un calque (nom exact)" style="width:60%"> <button class="btn btn-mini btn-secondary" id="dfAddLayer">+ Ajouter</button></div>';
+
+  h += '<h3 style="margin-top:16px">Communes actives par défaut</h3>';
+  const currentCommunes = Array.isArray(state.communes) ? state.communes.join(', ') : '';
+  h += '<div class="form-grid"><label>Liste (séparée par virgules) :</label>'
+    + '<input type="text" id="dfCommunes" value="' + escapeHtml(currentCommunes) + '" placeholder="ex: BRANDO, OMESSA"></div>';
+  h += '<div style="font-size:11px;color:#888">Vide = toutes les communes restent visibles.</div>';
+
+  h += '<h3 style="margin-top:16px">Fonctions désactivées sur cette carte</h3>';
+  h += '<div style="font-size:11px;color:#888;margin-bottom:6px">Cocher une fonction la retire de cette carte seulement : son bouton est masqué et la fonction neutralisée. Les autres cartes ne changent pas. Prend effet au prochain chargement de la carte.</div>';
+  const fichierCarte = ((c.url_github || '').split('/').pop() || '').toLowerCase();
+  const offJamaisRegle = !Array.isArray(state.fonctions_off);
+  const baseOff = offJamaisRegle ? (DEFAUTS_FONCTIONS_OFF[fichierCarte] || []) : state.fonctions_off;
+  const regleesAvant = Array.isArray(state.fonctions_reglees) ? state.fonctions_reglees : [];
+  const coupeesDOffice = Object.keys(NOUVELLES_FONCTIONS).filter(k => !regleesAvant.includes(k) && !baseOff.includes(k) && (!creeLe || String(creeLe) < NOUVELLES_FONCTIONS[k]));
+  const currentOff = baseOff.concat(coupeesDOffice);
+  if (coupeesDOffice.length) h += '<div style="font-size:11px;color:#8a4a1f;margin-bottom:6px">' + escapeHtml(coupeesDOffice.map(k => (FONCTIONS_CARTE.find(f => f[0] === k) || [k, k])[1]).join(', ')) + ' : coupée d\'office sur cette carte, rien n\'a encore été enregistré pour elle. Décocher puis enregistrer pour l\'activer.</div>';
+  if (offJamaisRegle && baseOff.length) h += '<div style="font-size:11px;color:#8a4a1f;margin-bottom:6px">Réglage de départ de cette carte (rien n\'a encore été enregistré ici). Enregistrer fixe le réglage, cases cochées ou non.</div>';
+  h += '<div id="dfFonctions" style="border:1px solid #e5ddd0;padding:8px;border-radius:4px;">';
+  FONCTIONS_CARTE.forEach(f => {
+    h += '<label style="display:flex;gap:8px;align-items:baseline;margin:4px 0;font-size:12px;cursor:pointer">'
+      + '<input type="checkbox" class="dfFonctionOff" value="' + f[0] + '"' + (currentOff.includes(f[0]) ? ' checked' : '') + '>'
+      + '<span><b>' + escapeHtml(f[1]) + '</b> <span style="color:#888;font-size:11px">' + escapeHtml(f[2]) + '</span></span></label>';
+  });
+  const offInconnues = currentOff.filter(k => !FONCTIONS_CARTE.some(f => f[0] === k));
+  h += '</div>';
+
+  h += '<div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end">'
+    + '<button class="btn btn-secondary btn-mini" id="dfCancel">Annuler</button>'
+    + '<button class="btn btn-secondary btn-mini" id="dfReset">Réinitialiser (tout auto)</button>'
+    + '<button class="btn btn-mini" id="dfSave">Enregistrer</button>'
+    + '</div>';
+
+  modal.innerHTML = h;
+  overlay.appendChild(modal);
+  document.body.appendChild(overlay);
+
+  const close = () => document.body.removeChild(overlay);
+  document.getElementById('dfCancel').onclick = close;
+  document.getElementById('dfScanLayers').onclick = async () => {
+    if (!c.url_github) { showStatus('Cette carte n\'a pas d\'URL GitHub Pages', 'error'); return; }
+    const btn = document.getElementById('dfScanLayers');
+    btn.disabled = true; btn.textContent = 'Téléchargement en cours…';
+    try {
+      const r = await fetch(c.url_github);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const html = await r.text();
+      const layerNames = new Set();
+      const lcMatch = html.match(/L\.control\.layers\s*\(\s*(\{[^}]*\})\s*,\s*(\{[^}]*\})/);
+      if (lcMatch) {
+        [lcMatch[1], lcMatch[2]].forEach(obj => {
+          const m = obj.matchAll(/"([^"]+)"\s*:/g);
+          for (const x of m) layerNames.add(x[1]);
+        });
+      }
+      const altMatches = html.matchAll(/"([\wÀ-ÿ\s\(\)\-_+\.\/]{3,60})"\s*:\s*[a-z_]+_[0-9a-f]+/g);
+      for (const x of altMatches) layerNames.add(x[1]);
+      const filtered = Array.from(layerNames).filter(n =>
+        n.length >= 2 && n.length <= 60
+        && !n.includes('http')
+        && !n.match(/^\d/)
+        && n !== 'attribution'
+      ).sort();
+      if (filtered.length === 0) {
+        showStatus('Aucun calque détecté dans le HTML', 'error');
+      } else {
+        const rows = document.getElementById('dfLayersRows');
+        const existing = new Set(Array.from(rows.querySelectorAll('.dfLayerState')).map(s => s.dataset.name));
+        let added = 0;
+        const newDiv = document.createElement('div');
+        newDiv.innerHTML = '<div style="font-size:11px;color:#5a3a1a;font-weight:600;margin:10px 0 4px;border-bottom:1px solid #e5ddd0;padding-bottom:3px">Détectés depuis la carte (' + filtered.length + ')</div>';
+        filtered.forEach(n => {
+          if (existing.has(n)) return;
+          const d = document.createElement('div');
+          d.style.cssText = 'margin:3px 0;font-size:12px;display:flex;gap:6px;align-items:center';
+          d.innerHTML = '<select class="dfLayerState" data-name="' + escapeHtml(n) + '" style="font-size:11px">'
+            + '<option value="" selected>(auto)</option><option value="true">visible</option><option value="false">masqué</option></select>'
+            + '<span>' + escapeHtml(n) + '</span><span style="color:#888;font-size:10px">(détecté)</span>';
+          newDiv.appendChild(d);
+          added++;
+        });
+        if (added > 0) rows.appendChild(newDiv);
+        showStatus(filtered.length + ' calque(s) détecté(s), ' + added + ' ajouté(s)', 'success');
+      }
+    } catch (err) { showStatus('Erreur scan : ' + err.message, 'error'); }
+    finally { btn.disabled = false; btn.textContent = 'Scanner la carte en ligne pour détecter les vrais calques'; }
+  };
+  document.getElementById('dfAddLayer').onclick = () => {
+    const n = document.getElementById('dfNewLayer').value.trim();
+    if (!n) return;
+    const rows = document.getElementById('dfLayersRows');
+    const div = document.createElement('div');
+    div.style.cssText = 'margin:4px 0;font-size:12px';
+    div.innerHTML = '<label><select class="dfLayerState" data-name="' + escapeHtml(n) + '" style="margin-right:6px">'
+      + '<option value="">(auto)</option><option value="true" selected>visible</option><option value="false">masqué</option>'
+      + '</select>' + escapeHtml(n) + '</label>';
+    rows.appendChild(div);
+    document.getElementById('dfNewLayer').value = '';
+  };
+
+  document.getElementById('dfReset').onclick = async () => {
+    if (!confirm('Tout remettre en auto pour cette carte ?')) return;
+    try {
+      await rpc('admin_update_carte_default_state', { p_id: carteId, p_state: {} });
+      showStatus('Défauts réinitialisés', 'success');
+      close();
+    } catch(err) { showStatus('Erreur : ' + err.message, 'error'); }
+  };
+
+  document.getElementById('dfSave').onclick = async () => {
+    const newState = {};
+    const proj = document.getElementById('dfPrjOverride').value;
+    if (proj) newState.projet_override = parseInt(proj);
+    const layers = {};
+    document.querySelectorAll('.dfLayerState').forEach(s => {
+      const name = s.dataset.name;
+      const v = s.value;
+      if (v === 'true') layers[name] = true;
+      else if (v === 'false') layers[name] = false;
+    });
+    if (Object.keys(layers).length > 0) newState.layers = layers;
+    const communes = document.getElementById('dfCommunes').value.trim();
+    if (communes) newState.communes = communes.split(',').map(s => s.trim()).filter(Boolean);
+    const fonctionsOff = Array.from(document.querySelectorAll('.dfFonctionOff')).filter(x => x.checked).map(x => x.value).concat(offInconnues);
+    newState.fonctions_off = fonctionsOff;
+    newState.fonctions_reglees = FONCTIONS_CARTE.map(f => f[0]);
+    try {
+      await rpc('admin_update_carte_default_state', { p_id: carteId, p_state: newState });
+      showStatus('Défauts enregistrés', 'success');
+      close();
+    } catch(err) { showStatus('Erreur : ' + err.message, 'error'); }
+  };
+}
+async function onRenameCarte(id) {
+  const c = cartes.find(x => x.id === id); if (!c) return;
+  const n = prompt('Nom :', c.nom); if (n === null) return;
+  const u = prompt('URL GitHub Pages :', c.url_github || ''); if (u === null) return;
+  try { await rpc('admin_update_carte', { p_id: id, p_nom: n.trim() || null, p_url_github: u.trim() || null }); showStatus('Modifiée', 'success'); await reloadAll(); }
+  catch (err) { showStatus('Erreur : ' + err.message, 'error'); }
+}
+async function onDeleteCarte(id) {
+  const c = cartes.find(x => x.id === id); if (!c) return;
+  if (!confirm('Supprimer "' + c.nom + '" ?\nLe fichier HTML reste sur GitHub, seule l\'entrée Supabase + associations partent.')) return;
+  try { await rpc('admin_delete_carte', { c_id: id }); showStatus('Supprimée', 'success'); await reloadAll(); }
+  catch (err) { showStatus('Erreur : ' + err.message, 'error'); }
+}
+
+let pointsState = { projetFilters: [], categoryFilters: [], auteurFilters: [], hasPhoto: '', dateFrom: '', dateTo: '', page: 0, pageSize: 25, total: 0, rows: [], selected: new Set(), distinctCateg: [], distinctAuteurs: [] };
+
+function renderMultiFilter(elId, label, items, selected, onChange) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  const selSet = new Set(selected.map(String));
+  let h = '';
+  selected.forEach(v => {
+    const it = items.find(x => String(x.value) === String(v));
+    const lbl = it ? it.label : String(v);
+    h += '<span class="chip" data-v="' + escapeHtml(String(v)) + '">'
+      + escapeHtml(lbl)
+      + '<span class="chip-x" title="Retirer">×</span></span>';
+  });
+  const remaining = items.filter(x => !selSet.has(String(x.value)));
+  h += '<select data-add="1"><option value="">+ ' + escapeHtml(label) + '</option>';
+  remaining.forEach(x => {
+    h += '<option value="' + escapeHtml(String(x.value)) + '">'
+      + escapeHtml(x.label) + (x.count != null ? ' (' + x.count + ')' : '') + '</option>';
+  });
+  h += '</select>';
+  el.innerHTML = h;
+  el.querySelectorAll('.chip-x').forEach(x => {
+    x.onclick = () => {
+      const v = x.parentElement.dataset.v;
+      const next = selected.filter(s => String(s) !== String(v));
+      onChange(next);
+    };
+  });
+  const sel = el.querySelector('select[data-add]');
+  if (sel) sel.onchange = e => {
+    const v = e.target.value;
+    if (!v) return;
+    onChange(selected.concat([v]));
+  };
+}
+
+async function renderPoints() {
+  const el = document.getElementById('tab-points');
+  if (pointsState.distinctCateg.length === 0) {
+    try { pointsState.distinctCateg = await rpc('admin_distinct_categories', {}); } catch(e){}
+  }
+  if (pointsState.distinctAuteurs.length === 0) {
+    try { pointsState.distinctAuteurs = await rpc('admin_distinct_auteurs', {}); } catch(e){}
+  }
+
+  let h = '<div class="block"><h2>Modération points (custom_features)</h2>';
+  h += '<div class="toolbar">';
+  h += '<div class="multi-filter" id="pFilterProj"></div>';
+  h += '<div class="multi-filter" id="pFilterCat"></div>';
+  h += '<div class="multi-filter" id="pFilterAut"></div>';
+  h += '<select id="pFilterPhoto"><option value="">Photo ?</option>'
+    + '<option value="true"' + (pointsState.hasPhoto === 'true' ? ' selected' : '') + '>Avec photo</option>'
+    + '<option value="false"' + (pointsState.hasPhoto === 'false' ? ' selected' : '') + '>Sans photo</option></select>';
+  h += '<label style="font-size:11px;color:#5a3a1a">Du</label><input type="date" id="pDateFrom" value="' + escapeHtml(pointsState.dateFrom) + '" style="font-size:11px">';
+  h += '<label style="font-size:11px;color:#5a3a1a">au</label><input type="date" id="pDateTo" value="' + escapeHtml(pointsState.dateTo) + '" style="font-size:11px">';
+  h += '<select id="pPageSize" title="Points par page">'
+    + [25, 50, 100, 200, 500, 1000].map(s => '<option value="' + s + '"' + (pointsState.pageSize === s ? ' selected' : '') + '>' + s + '/page</option>').join('')
+    + '</select>';
+  h += '<button class="btn btn-secondary btn-mini" id="pRefresh">Actualiser</button>';
+  h += '<button class="btn btn-secondary btn-mini" id="pExportCsv">Export CSV</button>';
+  h += '<button class="btn btn-secondary btn-mini" id="pExportGeo">Export GeoJSON</button>';
+  h += '<button class="btn btn-secondary btn-mini" id="pExportFull">Export complet (ZIP)</button>';
+  h += '<button class="btn btn-secondary btn-mini" id="pSelectAllFilter">Sélectionner tous (filtre)</button>';
+  h += '<button class="btn btn-secondary btn-mini" id="pClearSelection">Vider sélection</button>';
+  h += '<button class="btn btn-secondary btn-mini" id="pMove" disabled>Déplacer la sélection</button>';
+  h += '<button class="btn btn-secondary btn-mini" id="pCopy" disabled>Copier la sélection</button>';
+  h += '<button class="btn btn-danger btn-mini" id="pBulkDelete" disabled>Supprimer la sélection</button>';
+  h += '</div><div id="pointsTableArea"><div class="loader">Chargement…</div></div></div>';
+  el.innerHTML = h;
+  refreshPointsFilters();
+  document.getElementById('pFilterPhoto').onchange = e => { pointsState.hasPhoto = e.target.value; pointsState.page = 0; pointsState.selected.clear(); loadPointsPage(); };
+  document.getElementById('pDateFrom').onchange = e => { pointsState.dateFrom = e.target.value; pointsState.page = 0; pointsState.selected.clear(); loadPointsPage(); };
+  document.getElementById('pDateTo').onchange = e => { pointsState.dateTo = e.target.value; pointsState.page = 0; pointsState.selected.clear(); loadPointsPage(); };
+  document.getElementById('pRefresh').onclick = () => loadPointsPage();
+  document.getElementById('pPageSize').onchange = e => { pointsState.pageSize = parseInt(e.target.value); pointsState.page = 0; loadPointsPage(); };
+  document.getElementById('pBulkDelete').onclick = onBulkDeletePoints;
+  document.getElementById('pMove').onclick = () => onMoveOrCopyPoints('move');
+  document.getElementById('pCopy').onclick = () => onMoveOrCopyPoints('copy');
+  document.getElementById('pSelectAllFilter').onclick = onSelectAllInFilter;
+  document.getElementById('pClearSelection').onclick = () => { pointsState.selected.clear(); renderPointsTable(); };
+  document.getElementById('pExportCsv').onclick = () => exportPoints('csv');
+  document.getElementById('pExportGeo').onclick = () => exportPoints('geojson');
+  document.getElementById('pExportFull').onclick = () => exportPointsFull();
+  await loadPointsPage();
+}
+
+function refreshPointsFilters() {
+  const projItems = projets.map(p => ({ value: p.id, label: p.nom }));
+  const catItems  = pointsState.distinctCateg.map(c => ({ value: c.category, label: c.category, count: c.nb }));
+  const autItems  = pointsState.distinctAuteurs.map(a => ({ value: a.auteur, label: a.auteur, count: a.nb }));
+  renderMultiFilter('pFilterProj', 'projet…', projItems, pointsState.projetFilters, next => {
+    pointsState.projetFilters = next.map(v => parseInt(v)).filter(v => !isNaN(v));
+    pointsState.page = 0; pointsState.selected.clear();
+    refreshPointsFilters(); loadPointsPage();
+  });
+  renderMultiFilter('pFilterCat', 'catégorie…', catItems, pointsState.categoryFilters, next => {
+    pointsState.categoryFilters = next.slice();
+    pointsState.page = 0; pointsState.selected.clear();
+    refreshPointsFilters(); loadPointsPage();
+  });
+  renderMultiFilter('pFilterAut', 'auteur…', autItems, pointsState.auteurFilters, next => {
+    pointsState.auteurFilters = next.slice();
+    pointsState.page = 0; pointsState.selected.clear();
+    refreshPointsFilters(); loadPointsPage();
+  });
+}
+
+function buildPointsFilterParams() {
+  return {
+    p_projet_ids: pointsState.projetFilters.length ? pointsState.projetFilters : null,
+    p_categories: pointsState.categoryFilters.length ? pointsState.categoryFilters : null,
+    p_auteurs:    pointsState.auteurFilters.length   ? pointsState.auteurFilters   : null,
+    p_has_photo:  pointsState.hasPhoto === '' ? null : (pointsState.hasPhoto === 'true'),
+    p_date_from:  pointsState.dateFrom || null,
+    p_date_to:    pointsState.dateTo ? pointsState.dateTo + 'T23:59:59' : null
+  };
+}
+
+async function loadPointsPage() {
+  const area = document.getElementById('pointsTableArea');
+  if (!area) return;
+  area.innerHTML = '<div class="loader">Chargement…</div>';
+  const base = buildPointsFilterParams();
+  const params = Object.assign({}, base, { p_limit: pointsState.pageSize, p_offset: pointsState.page * pointsState.pageSize });
+  try {
+    const [rows, total] = await Promise.all([
+      rpc('admin_list_features_filtered', params),
+      rpc('admin_count_features_filtered', base)
+    ]);
+    pointsState.rows = rows; pointsState.total = total;
+    renderPointsTable();
+  } catch (err) { area.innerHTML = '<div class="loader" style="color:#c00">Erreur : ' + escapeHtml(err.message) + '</div>'; }
+}
+
+function renderPointsTable() {
+  const area = document.getElementById('pointsTableArea');
+  if (pointsState.rows.length === 0) { area.innerHTML = '<div class="loader">Aucun point pour ces filtres.</div>'; return; }
+  let h = '<table class="matrix"><thead><tr>'
+    + '<th><input type="checkbox" id="pSelectAll"></th>'
+    + '<th>ID</th><th class="name-col">Nom</th><th>Catégorie</th><th>Auteur</th><th>Projet</th><th>Créé</th><th>Photo</th><th>Action</th>'
+    + '</tr></thead><tbody>';
+  pointsState.rows.forEach(p => {
+    const projetName = (projets.find(x => x.id === p.projet_id) || {}).nom || ('#' + p.projet_id);
+    const photo = p.photo_url ? '<a href="' + escapeHtml(p.photo_url) + '" target="_blank">photo</a>' : '-';
+    const sel = pointsState.selected.has(p.id) ? ' checked' : '';
+    h += '<tr>'
+      + '<td><input type="checkbox" class="pCheck" data-id="' + p.id + '"' + sel + '></td>'
+      + '<td>' + p.id + '</td>'
+      + '<td class="name-cell" style="max-width:280px;word-break:break-word;">' + escapeHtml(p.name || '-') + '</td>'
+      + '<td style="font-size:11px">' + escapeHtml(p.category || '-') + '</td>'
+      + '<td style="font-size:11px">' + escapeHtml(p.auteur || '-') + '</td>'
+      + '<td style="font-size:11px">' + escapeHtml(projetName) + '</td>'
+      + '<td style="font-size:11px">' + fmtDate(p.created_at) + '</td>'
+      + '<td>' + photo + '</td>'
+      + '<td class="actions">'
+      + '<button class="btn btn-mini btn-secondary" data-edit-point="' + p.id + '">✎</button> '
+      + '<button class="btn btn-mini btn-danger" data-delete-point="' + p.id + '">×</button>'
+      + '</td>'
+      + '</tr>';
+  });
+  h += '</tbody></table>';
+  const totalPages = Math.max(1, Math.ceil(pointsState.total / pointsState.pageSize));
+  h += '<div class="pagination">'
+    + '<button id="pPrev"' + (pointsState.page === 0 ? ' disabled' : '') + '>‹ Préc</button>'
+    + '<span>Page ' + (pointsState.page + 1) + ' / ' + totalPages + ' (' + pointsState.total + ' total · ' + pointsState.selected.size + ' sélectionnés)</span>'
+    + '<button id="pNext"' + (pointsState.page + 1 >= totalPages ? ' disabled' : '') + '>Suiv ›</button>'
+    + '</div>';
+  area.innerHTML = h;
+  area.querySelectorAll('button[data-delete-point]').forEach(b => b.onclick = () => onDeletePoint(parseInt(b.dataset.deletePoint)));
+  area.querySelectorAll('button[data-edit-point]').forEach(b => b.onclick = () => onEditPoint(parseInt(b.dataset.editPoint)));
+  const prev = document.getElementById('pPrev'); if (prev) prev.onclick = () => { pointsState.page--; loadPointsPage(); };
+  const next = document.getElementById('pNext'); if (next) next.onclick = () => { pointsState.page++; loadPointsPage(); };
+  area.querySelectorAll('input.pCheck').forEach(cb => {
+    cb.onchange = e => { const id = parseInt(e.target.dataset.id); if (e.target.checked) pointsState.selected.add(id); else pointsState.selected.delete(id); updateBulkDeleteBtn(); renderPointsTable(); };
+  });
+  const selAll = document.getElementById('pSelectAll');
+  if (selAll) selAll.onchange = e => {
+    pointsState.rows.forEach(r => { if (e.target.checked) pointsState.selected.add(r.id); else pointsState.selected.delete(r.id); });
+    renderPointsTable(); updateBulkDeleteBtn();
+  };
+  updateBulkDeleteBtn();
+}
+function updateBulkDeleteBtn() {
+  const n = pointsState.selected.size;
+  const btnDel = document.getElementById('pBulkDelete');
+  const btnMov = document.getElementById('pMove');
+  const btnCop = document.getElementById('pCopy');
+  if (btnDel) { btnDel.disabled = n === 0; btnDel.textContent = n === 0 ? 'Supprimer la sélection' : 'Supprimer ' + n + ' point(s)'; }
+  if (btnMov) { btnMov.disabled = n === 0; btnMov.textContent = n === 0 ? 'Déplacer la sélection' : 'Déplacer ' + n + ' point(s)'; }
+  if (btnCop) { btnCop.disabled = n === 0; btnCop.textContent = n === 0 ? 'Copier la sélection' : 'Copier ' + n + ' point(s)'; }
+}
+
+function pickProjet(promptText) {
+  const list = projets.map(p => '  ' + p.id + ': ' + p.nom).join('\n');
+  const v = prompt(promptText + '\n\nID des projets disponibles :\n' + list, '');
+  if (!v) return null;
+  const pid = parseInt(v.trim());
+  if (isNaN(pid) || !projets.find(p => p.id === pid)) { showStatus('ID projet invalide', 'error'); return null; }
+  return pid;
+}
+
+async function onSelectAllInFilter() {
+  showStatus('Récupération de toute la sélection…', 'success');
+  try {
+    const all = [];
+    let offset = 0;
+    while (true) {
+      const params = Object.assign({}, buildPointsFilterParams(), { p_limit: 1000, p_offset: offset });
+      const rows = await rpc('admin_list_features_filtered', params);
+      if (rows.length === 0) break;
+      rows.forEach(r => all.push(r.id));
+      offset += 1000;
+      if (rows.length < 1000) break;
+    }
+    all.forEach(id => pointsState.selected.add(id));
+    renderPointsTable();
+    showStatus(all.length + ' points sélectionnés', 'success');
+  } catch (err) { showStatus('Erreur : ' + err.message, 'error'); }
+}
+
+async function onMoveOrCopyPoints(mode) {
+  const n = pointsState.selected.size;
+  if (n === 0) return;
+  const targetId = pickProjet((mode === 'move' ? 'Déplacer' : 'Copier') + ' ' + n + ' point(s) vers quel projet ?');
+  if (targetId === null) return;
+  const targetName = projets.find(p => p.id === targetId).nom;
+  if (!confirm((mode === 'move' ? 'DÉPLACER' : 'COPIER') + ' ' + n + ' point(s) vers "' + targetName + '" ?')) return;
+  try {
+    const ids = Array.from(pointsState.selected);
+    const fn = mode === 'move' ? 'admin_move_features' : 'admin_copy_features';
+    const result = await rpc(fn, { p_ids: ids, p_target_projet_id: targetId });
+    showStatus(result + ' point(s) ' + (mode === 'move' ? 'déplacé(s)' : 'copié(s)'), 'success');
+    pointsState.selected.clear();
+    await loadPointsPage();
+    refreshStatusBar();
+  } catch (err) { showStatus('Erreur : ' + err.message, 'error'); }
+}
+
+async function onEditPoint(id) {
+  const r = pointsState.rows.find(x => x.id === id); if (!r) return;
+
+  if (pointsState.distinctCateg.length === 0) {
+    try { pointsState.distinctCateg = await rpc('admin_distinct_categories', {}); } catch(e){}
+  }
+  const cats = pointsState.distinctCateg.map(c => c.category).filter(Boolean).sort();
+  if (r.category && cats.indexOf(r.category) === -1) cats.unshift(r.category);
+
+  const overlay = document.createElement('div');
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;';
+  const modal = document.createElement('div');
+  modal.style.cssText = 'background:white;border-radius:8px;padding:20px;max-width:520px;width:92%;max-height:85vh;overflow-y:auto;';
+  let h = '<h2 style="color:#5a3a1a;margin:0 0 14px">Éditer le point #' + id + '</h2>';
+  h += '<div class="form-grid">';
+  h += '<label>Nom :</label><input type="text" id="epName" value="' + escapeHtml(r.name || '') + '">';
+  h += '<label>Description :</label><textarea id="epDesc" rows="3">' + escapeHtml(r.description || '') + '</textarea>';
+  h += '<label>Catégorie :</label><div style="display:flex;gap:6px;align-items:center">'
+    + '<select id="epCatSel" style="flex:1">';
+  cats.forEach(c => { h += '<option value="' + escapeHtml(c) + '"' + (c === r.category ? ' selected' : '') + '>' + escapeHtml(c) + '</option>'; });
+  h += '<option value="__new__">+ Nouvelle catégorie…</option>';
+  h += '<option value="">(aucune)</option>';
+  h += '</select></div>';
+  h += '<label></label><input type="text" id="epCatNew" placeholder="Nom de la nouvelle catégorie" style="display:none">';
+  h += '<label>Couleur :</label><div style="display:flex;gap:6px;align-items:center">'
+    + '<input type="color" id="epColorPick" value="' + escapeHtml(/^#[0-9a-fA-F]{6}$/.test(r.color || '') ? r.color : '#3388ff') + '" style="width:40px;height:28px;padding:0;border:1px solid #ccc">'
+    + '<input type="text" id="epColor" value="' + escapeHtml(r.color || '') + '" placeholder="#RRGGBB ou nom" style="flex:1">'
+    + '</div>';
+  h += '</div>';
+  h += '<div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end">'
+    + '<button class="btn btn-secondary btn-mini" id="epCancel">Annuler</button>'
+    + '<button class="btn btn-mini" id="epSave">Enregistrer</button>'
+    + '</div>';
+  modal.innerHTML = h;
+  overlay.appendChild(modal);
+  document.body.appendChild(overlay);
+  const close = () => document.body.removeChild(overlay);
+
+  const catSel = document.getElementById('epCatSel');
+  const catNew = document.getElementById('epCatNew');
+  catSel.onchange = () => {
+    if (catSel.value === '__new__') { catNew.style.display = ''; catNew.focus(); }
+    else { catNew.style.display = 'none'; catNew.value = ''; }
+  };
+  if (r.category && cats.indexOf(r.category) === -1) {
+    catSel.value = '__new__'; catNew.style.display = ''; catNew.value = r.category;
+  }
+  const colorPick = document.getElementById('epColorPick');
+  const colorTxt  = document.getElementById('epColor');
+  colorPick.onchange = () => { colorTxt.value = colorPick.value; };
+  colorTxt.onchange = () => { if (/^#[0-9a-fA-F]{6}$/.test(colorTxt.value)) colorPick.value = colorTxt.value; };
+
+  document.getElementById('epCancel').onclick = close;
+  document.getElementById('epSave').onclick = async () => {
+    const name = document.getElementById('epName').value;
+    const desc = document.getElementById('epDesc').value;
+    let cat = catSel.value;
+    if (cat === '__new__') cat = catNew.value.trim();
+    const col = colorTxt.value.trim();
+    try {
+      await rpc('admin_update_feature', { p_id: id, p_name: name || null, p_description: desc || null, p_category: cat || null, p_color: col || null });
+      if (cat && !pointsState.distinctCateg.find(c => c.category === cat)) {
+        pointsState.distinctCateg.push({ category: cat, nb: 1 });
+        pointsState.distinctCateg.sort((a, b) => a.category.localeCompare(b.category));
+      }
+      showStatus('Point modifié', 'success');
+      close();
+      await loadPointsPage();
+      if (typeof refreshPointsFilters === 'function') refreshPointsFilters();
+    } catch (err) { showStatus('Erreur : ' + err.message, 'error'); }
+  };
+}
+async function onBulkDeletePoints() {
+  if (pointsState.selected.size === 0) return;
+  if (!confirm('Supprimer ' + pointsState.selected.size + ' point(s) ? IRRÉVERSIBLE.')) return;
+  try {
+    const ids = Array.from(pointsState.selected);
+    const n = await rpc('admin_bulk_delete_features', { p_ids: ids });
+    showStatus(n + ' point(s) supprimé(s)', 'success');
+    pointsState.selected.clear();
+    await loadPointsPage();
+    refreshStatusBar();
+  } catch (err) { showStatus('Erreur : ' + err.message, 'error'); }
+}
+async function onDeletePoint(id) {
+  if (!confirm('Supprimer le point ID ' + id + ' ?')) return;
+  try { await rpc('admin_delete_custom_feature', { f_id: id }); showStatus('Supprimé', 'success'); pointsState.selected.delete(id); await loadPointsPage(); refreshStatusBar(); }
+  catch (err) { showStatus('Erreur : ' + err.message, 'error'); }
+}
+function wgs84ToLambert93Helper(lat, lon) {
+  const n = 0.7256077650, c = 11754255.426, e = 0.0818191910;
+  const xs = 700000, ys = 12655612.050, lon0 = 3 * Math.PI / 180;
+  const latRad = lat * Math.PI / 180;
+  const lonRad = lon * Math.PI / 180;
+  const sinLat = Math.sin(latRad);
+  const eSinLat = e * sinLat;
+  const L = 0.5 * Math.log((1 + sinLat) / (1 - sinLat)) - e * 0.5 * Math.log((1 + eSinLat) / (1 - eSinLat));
+  const R = c * Math.exp(-n * L);
+  const gamma = n * (lonRad - lon0);
+  return { x: Math.round(xs + R * Math.sin(gamma)), y: Math.round(ys - R * Math.cos(gamma)) };
+}
+
+function rapportEscape(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function buildCartesByProjetForReport(cartesIncluded, cartesIndex) {
+  const map = {};
+  cartesIncluded.forEach(c => {
+    const indexEntry = (cartesIndex || []).find(e => e.id === c.id);
+    const localFile = indexEntry && indexEntry.file ? indexEntry.file : null;
+    const urlOnline = c.url_github || '';
+    const link = localFile || urlOnline;
+    if (!link) return;
+    projets.forEach(p => {
+      if (associations.has(c.id + '-' + p.id)) {
+        if (!map[p.id]) map[p.id] = [];
+        if (!map[p.id].find(x => x.id === c.id)) {
+          map[p.id].push({ id: c.id, nom: c.nom, link: link, urlOnline: urlOnline, isLocal: !!localFile });
+        }
+      }
+    });
+  });
+  return map;
+}
+
+async function resolveCarteOriginsByContent(points, cartesByProjet, progressFn) {
+  const resolved = {};
+  const eligible = points.filter(p => {
+    if (p.r.created_on_carte_hash) return false;
+    if (p.lat === null) return false;
+    const list = cartesByProjet[p.r.projet_id] || [];
+    return list.length > 1;
+  });
+  if (eligible.length === 0) { if (progressFn) progressFn('Aucun point à résoudre'); return resolved; }
+
+  const carteFreq = new Map();
+  eligible.forEach(p => {
+    (cartesByProjet[p.r.projet_id] || []).forEach(c => {
+      carteFreq.set(c.id, (carteFreq.get(c.id) || 0) + 1);
+    });
+  });
+  const carteIdsSorted = [...carteFreq.keys()].sort((a, b) => carteFreq.get(b) - carteFreq.get(a));
+
+  for (let i = 0; i < carteIdsSorted.length; i++) {
+    const cid = carteIdsSorted[i];
+    const carte = cartes.find(c => c.id === cid);
+    if (!carte || !carte.url_github) continue;
+    if (progressFn) progressFn('Carte ' + (i + 1) + '/' + carteIdsSorted.length + ' : ' + (carte.nom || ('#' + cid)));
+
+    const iframe = document.createElement('iframe');
+    iframe.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:1280px;height:720px;visibility:hidden;border:0';
+    iframe.src = carte.url_github;
+    document.body.appendChild(iframe);
+
+    const ready = await new Promise(res => {
+      let attempts = 0;
+      const interval = setInterval(() => {
+        attempts++;
+        try {
+          const w = iframe.contentWindow;
+          if (w && typeof w.findParcelleForPoint === 'function') { clearInterval(interval); res(true); return; }
+        } catch (e) {   }
+        if (attempts > 60) { clearInterval(interval); res(false); }
+      }, 500);
+    });
+
+    if (ready) {
+      const fn = iframe.contentWindow.findParcelleForPoint;
+      eligible.forEach(p => {
+        if (resolved[p.r.id]) return;
+        const cartesForP = cartesByProjet[p.r.projet_id] || [];
+        if (!cartesForP.find(c => c.id === cid)) return;
+        try {
+          const result = fn(p.lat, p.lon);
+          if (result) resolved[p.r.id] = { carteId: cid, hash: carte.hash };
+        } catch (e) {   }
+      });
+    }
+
+    try { document.body.removeChild(iframe); } catch (e) {}
+
+    if (eligible.every(p => resolved[p.r.id])) break;
+  }
+  if (progressFn) progressFn(Object.keys(resolved).length + '/' + eligible.length + ' point(s) résolu(s)');
+  return resolved;
+}
+
+const _qrSvgCache = {};
+function buildQrSvg(url) {
+  if (!url || typeof qrcode === 'undefined') return '';
+  if (_qrSvgCache[url] !== undefined) return _qrSvgCache[url];
+  try {
+    const qr = qrcode(0, 'M');
+    qr.addData(url);
+    qr.make();
+    const svg = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+    _qrSvgCache[url] = svg;
+    return svg;
+  } catch (e) {
+    console.warn('QR génération échec:', url, e);
+    _qrSvgCache[url] = '';
+    return '';
+  }
+}
+
+function buildRapportHtml(points, opts) {
+  const totalPoints = points.length;
+  const byCat = {}, byProj = {};
+  points.forEach(p => {
+    const c = p.r.category || '(sans catégorie)';
+    byCat[c] = (byCat[c] || 0) + 1;
+    const pname = (projets.find(x => x.id === p.r.projet_id) || {}).nom || ('Projet #' + p.r.projet_id);
+    byProj[pname] = (byProj[pname] || 0) + 1;
+  });
+  const fmtDate2 = iso => { if (!iso) return ''; const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleDateString('fr-FR') + ' ' + d.toLocaleTimeString('fr-FR').slice(0,5); };
+  const filtersHtml = (() => {
+    const f = opts.filters || {};
+    const parts = [];
+    if (f.p_projet_ids && f.p_projet_ids.length) parts.push('Projets : ' + f.p_projet_ids.map(id => (projets.find(x => x.id === id) || {}).nom || ('#' + id)).join(', '));
+    if (f.p_categories && f.p_categories.length) parts.push('Catégories : ' + f.p_categories.join(', '));
+    if (f.p_auteurs && f.p_auteurs.length) parts.push('Auteurs : ' + f.p_auteurs.join(', '));
+    if (f.p_has_photo === true) parts.push('Avec photo');
+    if (f.p_has_photo === false) parts.push('Sans photo');
+    if (f.p_date_from) parts.push('Depuis : ' + f.p_date_from.slice(0, 10));
+    if (f.p_date_to)   parts.push('Jusqu’au : ' + f.p_date_to.slice(0, 10));
+    return parts.length ? parts.map(rapportEscape).join(' · ') : '-';
+  })();
+
+  const validPoints = points.filter(p => p.lat !== null && p.lon !== null);
+  const mapDataJson = JSON.stringify(validPoints.map(p => ({
+    lat: p.lat, lon: p.lon,
+    name: p.r.name || '',
+    category: p.r.category || '',
+    color: p.r.color || '#3388ff'
+  })));
+
+  let cards = '';
+  points.forEach((p, i) => {
+    const r = p.r;
+    const proj = (projets.find(x => x.id === r.projet_id) || {}).nom || ('#' + r.projet_id);
+    const l93 = (p.lat !== null && p.lon !== null) ? wgs84ToLambert93Helper(p.lat, p.lon) : null;
+    const cartesForPoint = (opts.cartesByProjet || {})[r.projet_id] || [];
+
+    let photoHtml = '';
+    const photosLocal = [p.photoFiles.photo_file_1, p.photoFiles.photo_file_2].filter(Boolean);
+    const photosFallback = [r.photo_url, r.photo_url2].filter(Boolean);
+    const photoSources = photosLocal.length > 0 ? photosLocal : photosFallback;
+    photoSources.forEach(src => {
+      photoHtml += '<a href="' + rapportEscape(src) + '" target="_blank"><img src="' + rapportEscape(src) + '" alt=""></a>';
+    });
+
+    let primaryOrigin = null;
+    let originSource = null;
+    const _makeEntryFromCarte = (origCarte) => {
+      if (!origCarte || !origCarte.url_github) return null;
+      const localEntry = cartesForPoint.find(x => x.id === origCarte.id);
+      return localEntry || {
+        id: origCarte.id,
+        nom: origCarte.nom,
+        link: origCarte.url_github,
+        urlOnline: origCarte.url_github,
+        isLocal: false
+      };
+    };
+    if (r.created_on_carte_hash) {
+      const c = cartes.find(x => x.hash === r.created_on_carte_hash);
+      primaryOrigin = _makeEntryFromCarte(c);
+      if (primaryOrigin) originSource = 'explicit';
+    }
+    if (!primaryOrigin && opts.resolvedOrigins && opts.resolvedOrigins[r.id]) {
+      const ro = opts.resolvedOrigins[r.id];
+      const c = cartes.find(x => x.id === ro.carteId);
+      primaryOrigin = _makeEntryFromCarte(c);
+      if (primaryOrigin) originSource = 'detected';
+    }
+    let cartesHtml = '';
+    const primary = primaryOrigin || cartesForPoint[0];
+    if (primary && !originSource) originSource = 'fallback';
+    if (primary) {
+      const others = cartesForPoint.filter(c => c.id !== primary.id);
+      const qrSvg = buildQrSvg(primary.urlOnline);
+      let labelText = 'Carte d\'origine';
+      if (originSource === 'detected') labelText = 'Carte d\'origine (détectée par contenu)';
+      else if (originSource === 'fallback') labelText = 'Carte d\'origine (déduite du projet)';
+      cartesHtml = '<div class="cartes-box">'
+        + '<div class="cartes-label">' + labelText + '</div>'
+        + '<div class="carte-primary">'
+        + '<div class="carte-primary-info">'
+        + '<div class="carte-primary-nom">' + rapportEscape(primary.nom || ('Carte #' + primary.id)) + '</div>'
+        + '<div class="carte-primary-link"><a href="' + rapportEscape(primary.link) + '" target="_blank">' + rapportEscape(primary.link) + '</a>'
+        + '<span class="carte-note">' + (primary.isLocal ? '(locale)' : '(en ligne)') + '</span></div>'
+        + (primary.urlOnline && primary.urlOnline !== primary.link
+            ? '<div class="carte-primary-link" style="margin-top:2px"><span style="color:#6b7280;font-size:10px">En ligne :</span> <a href="' + rapportEscape(primary.urlOnline) + '" target="_blank">' + rapportEscape(primary.urlOnline) + '</a></div>'
+            : '')
+        + '</div>'
+        + (qrSvg ? '<div class="carte-qr" title="Scanner pour ouvrir la carte sur mobile">' + qrSvg + '</div>' : '')
+        + '</div>';
+      if (others.length > 0) {
+        cartesHtml += '<div class="cartes-others"><div class="cartes-label" style="font-size:10px;margin-top:8px">Autres cartes liées</div><ul>';
+        others.forEach(c => {
+          cartesHtml += '<li><a href="' + rapportEscape(c.link) + '" target="_blank">' + rapportEscape(c.nom || ('Carte #' + c.id)) + '</a><span class="carte-note">' + (c.isLocal ? '(locale)' : '(en ligne)') + '</span></li>';
+        });
+        cartesHtml += '</ul></div>';
+      }
+      cartesHtml += '</div>';
+    }
+
+    cards += '<article class="card" id="pt-' + r.id + '">'
+      + '<header><h3>' + rapportEscape(r.name || '(sans nom)') + '</h3>'
+      + '<span class="cat" style="background:' + rapportEscape(r.color || '#999') + '">' + rapportEscape(r.category || '') + '</span>'
+      + '</header>'
+      + '<div class="meta">'
+      + '<span><b>Projet :</b> ' + rapportEscape(proj) + '</span>'
+      + '<span><b>Auteur :</b> ' + rapportEscape(r.auteur || '-') + '</span>'
+      + '<span><b>Créé :</b> ' + rapportEscape(fmtDate2(r.created_at)) + '</span>'
+      + '<span><b>Type :</b> ' + rapportEscape(r.feature_type || (r.geometry && r.geometry.type) || '-') + '</span>'
+      + '</div>'
+      + (p.lat !== null ? '<div class="coords">'
+          + '<span><b>WGS84 :</b> ' + p.lat.toFixed(6) + ', ' + p.lon.toFixed(6) + '</span>'
+          + (l93 ? '<span><b>Lambert 93 :</b> ' + l93.x + ', ' + l93.y + '</span>' : '')
+          + '</div>' : '')
+      + (r.description ? '<div class="desc">' + rapportEscape(r.description) + '</div>' : '')
+      + cartesHtml
+      + (photoHtml ? '<div class="photos">' + photoHtml + '</div>' : '')
+      + '</article>';
+  });
+
+  return '<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Rapport export points</title>'
+    + '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">'
+    + '<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js"><\/script>'
+    + '<style>'
+    + 'body{margin:0;padding:24px;font-family:Segoe UI,Roboto,sans-serif;background:#f4f1ec;color:#333;max-width:1100px;margin:0 auto}'
+    + 'h1{color:#8b4513;margin:0 0 4px;font-size:24px}'
+    + '.subtitle{color:#8b7355;font-size:13px;margin-bottom:18px}'
+    + '.block{background:#fff;border-radius:8px;padding:16px;margin-bottom:16px;box-shadow:0 2px 6px rgba(0,0,0,.08)}'
+    + '.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}'
+    + '.stat-card{background:#faf6ee;border-left:3px solid #8b4513;padding:8px 12px;font-size:12px}'
+    + '.stat-card h4{margin:0 0 6px;color:#5a3a1a;font-size:12px;text-transform:uppercase;letter-spacing:.5px}'
+    + '.stat-card ul{margin:0;padding:0;list-style:none}'
+    + '.stat-card li{display:flex;justify-content:space-between;padding:2px 0;font-size:11px}'
+    + '#mapPreview{height:380px;border-radius:6px;border:1px solid #e5ddd0}'
+    + '.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px}'
+    + '.card{background:#fff;border-radius:8px;padding:12px 14px;box-shadow:0 1px 4px rgba(0,0,0,.06);display:flex;flex-direction:column;gap:8px}'
+    + '.card header{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}'
+    + '.card h3{margin:0;font-size:15px;color:#5a3a1a}'
+    + '.card .cat{font-size:10px;color:#fff;padding:2px 8px;border-radius:10px;white-space:nowrap;text-shadow:0 1px 1px rgba(0,0,0,.3)}'
+    + '.card .meta{display:flex;flex-wrap:wrap;gap:8px;font-size:11px;color:#666}'
+    + '.card .meta b{color:#5a3a1a}'
+    + '.card .coords{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;background:#faf6ee;padding:5px 8px;border-radius:4px;font-family:Consolas,monospace}'
+    + '.card .desc{font-size:12px;color:#555;background:#f9f6f1;padding:6px 8px;border-radius:4px;white-space:pre-wrap}'
+    + '.card .photos{display:flex;flex-wrap:wrap;gap:6px}'
+    + '.card .photos img{width:84px;height:84px;object-fit:cover;border-radius:4px;border:1px solid #ddd;cursor:pointer}'
+    + '.card .photos img:hover{border-color:#8b4513}'
+    + '.cartes-box{background:#f4ebd9;border:1px solid #c0a080;border-radius:5px;padding:8px 10px;font-size:11px}'
+    + '.cartes-label{font-size:10px;font-weight:600;color:#5a3a1a;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}'
+    + '.carte-primary{display:flex;align-items:center;gap:10px}'
+    + '.carte-primary-info{flex:1;min-width:0}'
+    + '.carte-primary-nom{font-size:12px;font-weight:600;color:#5a3a1a;margin-bottom:2px}'
+    + '.carte-primary-link{font-size:10px;line-height:1.4;word-break:break-all}'
+    + '.carte-primary-link a{color:#8b4513;text-decoration:none}'
+    + '.carte-primary-link a:hover{text-decoration:underline}'
+    + '.carte-qr{flex-shrink:0;background:#fff;padding:3px;border-radius:3px;border:1px solid #c0a080}'
+    + '.carte-qr svg{display:block;width:80px;height:80px}'
+    + '.carte-note{color:#8b7355;font-size:9px;margin-left:5px;font-style:italic}'
+    + '.cartes-others{margin-top:4px;padding-top:4px;border-top:1px dashed #c0a080}'
+    + '.cartes-others ul{margin:0;padding:0;list-style:none}'
+    + '.cartes-others li{font-size:10px;padding:1px 0}'
+    + '.cartes-others a{color:#8b4513;text-decoration:none}'
+    + '.cartes-others a:hover{text-decoration:underline}'
+    + '</style></head><body>'
+    + '<h1>Rapport export points</h1>'
+    + '<div class="subtitle">Généré le ' + new Date().toLocaleString('fr-FR') + ' · ' + totalPoints + ' point(s)</div>'
+    + '<div class="block"><h4 style="margin:0 0 6px;color:#5a3a1a">Filtres appliqués</h4>'
+    + '<div style="font-size:12px;color:#666">' + filtersHtml + '</div></div>'
+    + '<div class="block"><div class="stats">'
+    + '<div class="stat-card"><h4>Par catégorie</h4><ul>'
+    + Object.keys(byCat).sort((a,b)=>byCat[b]-byCat[a]).map(k => '<li><span>' + rapportEscape(k) + '</span><b>' + byCat[k] + '</b></li>').join('')
+    + '</ul></div>'
+    + '<div class="stat-card"><h4>Par projet</h4><ul>'
+    + Object.keys(byProj).sort((a,b)=>byProj[b]-byProj[a]).map(k => '<li><span>' + rapportEscape(k) + '</span><b>' + byProj[k] + '</b></li>').join('')
+    + '</ul></div>'
+    + '</div></div>'
+    + (validPoints.length > 0 ? '<div class="block"><div id="mapPreview"></div></div>' : '')
+    + '<div class="cards">' + cards + '</div>'
+    + '<script>(function(){var pts=' + mapDataJson + ';if(!pts.length||typeof L==="undefined")return;'
+    + 'var m=L.map("mapPreview");L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© OSM",maxZoom:18}).addTo(m);'
+    + 'var g=L.featureGroup();pts.forEach(function(p){var mk=L.circleMarker([p.lat,p.lon],{radius:6,color:p.color,fillColor:p.color,fillOpacity:.8,weight:2});mk.bindPopup("<b>"+p.name+"</b><br>"+p.category);mk.addTo(g);});g.addTo(m);try{m.fitBounds(g.getBounds().pad(.1));}catch(e){m.setView([42.3,9.1],9);}})();<\/script>'
+    + '</body></html>';
+}
+
+function pointGeomToLatLon(g) {
+  if (!g || !g.coordinates) return [null, null];
+  if (g.type === 'Point') return [g.coordinates[1], g.coordinates[0]];
+  let ring = null;
+  if (g.type === 'Polygon') ring = g.coordinates[0];
+  else if (g.type === 'MultiPolygon') ring = g.coordinates[0] && g.coordinates[0][0];
+  else if (g.type === 'LineString') ring = g.coordinates;
+  if (!ring || !ring.length) return [null, null];
+  let sLat = 0, sLon = 0;
+  ring.forEach(c => { sLon += c[0]; sLat += c[1]; });
+  return [sLat / ring.length, sLon / ring.length];
+}
+
+async function fetchAllPointsForExport() {
+  const all = [];
+  let offset = 0;
+  while (true) {
+    const params = Object.assign({}, buildPointsFilterParams(), { p_limit: 1000, p_offset: offset });
+    const rows = await rpc('admin_list_features_filtered', params);
+    if (rows.length === 0) break;
+    all.push(...rows); offset += 1000;
+    if (rows.length < 1000) break;
+  }
+  return all;
+}
+
+async function exportPoints(format) {
+  showStatus('Préparation export…', 'success');
+  try {
+    const all = await fetchAllPointsForExport();
+    let blob;
+    if (format === 'csv') {
+      const cols = ['id', 'projet_id', 'name', 'category', 'feature_type', 'latitude', 'longitude', 'auteur', 'created_at', 'photo_url'];
+      const rows = [cols.join(';')];
+      all.forEach(r => {
+        const [lat, lon] = pointGeomToLatLon(r.geometry);
+        const enriched = Object.assign({}, r, {
+          latitude: lat !== null ? lat.toFixed(6) : '',
+          longitude: lon !== null ? lon.toFixed(6) : ''
+        });
+        rows.push(cols.map(c => JSON.stringify(enriched[c] === null || enriched[c] === undefined ? '' : enriched[c])).join(';'));
+      });
+      blob = new Blob(['﻿' + rows.join('\n')], { type: 'text/csv;charset=utf-8' });
+    } else {
+      const fc = { type: 'FeatureCollection', features: all.map(r => ({ type: 'Feature', geometry: r.geometry, properties: { id: r.id, projet_id: r.projet_id, name: r.name, category: r.category, auteur: r.auteur, created_at: r.created_at, photo_url: r.photo_url } })) };
+      blob = new Blob([JSON.stringify(fc, null, 2)], { type: 'application/geo+json' });
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = 'points_' + new Date().toISOString().slice(0, 10) + '.' + (format === 'csv' ? 'csv' : 'geojson');
+    a.click();
+    showStatus(all.length + ' point(s) exportés', 'success');
+  } catch (err) { showStatus('Erreur export : ' + err.message, 'error'); }
+}
+
+function showExportOptionsModal() {
+  return new Promise(resolve => {
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:9999;display:flex;align-items:center;justify-content:center;';
+    const modal = document.createElement('div');
+    modal.style.cssText = 'background:white;border-radius:8px;padding:20px;max-width:460px;width:92%;';
+    modal.innerHTML = '<h2 style="color:#5a3a1a;margin:0 0 14px">Options export complet</h2>'
+      + '<label style="display:block;margin:8px 0;font-size:13px"><input type="checkbox" id="optPhotos" checked> Inclure les photos (téléchargées dans <code>photos/</code>)</label>'
+      + '<label style="display:block;margin:8px 0;font-size:13px"><input type="checkbox" id="optRapport" checked> Générer un rapport HTML (<code>rapport.html</code>)</label>'
+      + '<div style="font-size:11px;color:#888;margin:2px 0 10px 24px">Cartes avec photos, coords WGS84 + Lambert 93, et mini-carte récap des points.</div>'
+      + '<label style="display:block;margin:8px 0;font-size:13px"><input type="checkbox" id="optSmartOrigin"> Détection intelligente de la carte d\'origine <span style="color:#999">(lent - anciens points sans tag)</span></label>'
+      + '<div style="font-size:11px;color:#888;margin:2px 0 10px 24px">Charge chaque carte candidate en iframe pour identifier celle qui couvre géographiquement le point.</div>'
+      + '<label style="display:block;margin:8px 0;font-size:13px"><input type="checkbox" id="optCartes"> Inclure les cartes HTML associées aux projets des points</label>'
+      + '<div style="font-size:11px;color:#888;margin:2px 0 10px 24px">Les cartes HTML peuvent peser 5–20 Mo chacune. Le ZIP final peut faire plusieurs dizaines de Mo.</div>'
+      + '<div style="margin-top:14px;display:flex;gap:8px;justify-content:flex-end">'
+      + '<button class="btn btn-secondary btn-mini" id="optCancel">Annuler</button>'
+      + '<button class="btn btn-mini" id="optOK">Exporter</button>'
+      + '</div>';
+    overlay.appendChild(modal);
+    document.body.appendChild(overlay);
+    const close = r => { document.body.removeChild(overlay); resolve(r); };
+    document.getElementById('optCancel').onclick = () => close(null);
+    document.getElementById('optOK').onclick = () => close({
+      includePhotos: document.getElementById('optPhotos').checked,
+      includeRapport: document.getElementById('optRapport').checked,
+      includeCartes: document.getElementById('optCartes').checked,
+      smartCarteOrigin: document.getElementById('optSmartOrigin').checked
+    });
+  });
+}
+
+async function exportPointsFull() {
+  if (typeof JSZip === 'undefined') { showStatus('JSZip non chargé', 'error'); return; }
+
+  const opts = await showExportOptionsModal();
+  if (!opts) return;
+
+  let all;
+  try {
+    showStatus('Récupération des points…', 'success');
+    all = await fetchAllPointsForExport();
+  } catch (err) { showStatus('Erreur récupération : ' + err.message, 'error'); return; }
+  if (all.length === 0) { showStatus('Aucun point à exporter', 'error'); return; }
+
+  let photoCount = 0;
+  if (opts.includePhotos) all.forEach(r => { if (r.photo_url) photoCount++; if (r.photo_url2) photoCount++; });
+
+  const projIds = new Set(all.map(r => r.projet_id));
+  const carteIdsSet = new Set();
+  projIds.forEach(pid => {
+    cartes.forEach(c => {
+      if (associations.has(c.id + '-' + pid) && c.url_github) carteIdsSet.add(c.id);
+    });
+  });
+  const cartesAssocAll = cartes.filter(c => carteIdsSet.has(c.id));
+  const cartesToInclude = opts.includeCartes ? cartesAssocAll : [];
+
+  let warn = '';
+  if (photoCount > 50) warn += photoCount + ' photo(s)\n';
+  if (cartesToInclude.length > 3) warn += cartesToInclude.length + ' carte(s) HTML (~5–20 Mo chacune)\n';
+  if (warn && !confirm(all.length + ' point(s) à exporter avec :\n' + warn + '\nContinuer ?')) return;
+
+  const stat = document.createElement('div');
+  stat.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,0.85);color:#fff;padding:18px 28px;border-radius:8px;z-index:10000;font-size:13px;min-width:280px;text-align:center;box-shadow:0 4px 20px rgba(0,0,0,0.5);';
+  stat.innerHTML = '<div style="font-size:14px;font-weight:600;margin-bottom:10px">Export complet</div>'
+    + '<div id="expBar" style="background:rgba(255,255,255,0.2);border-radius:3px;height:5px;margin-bottom:8px;overflow:hidden"><div id="expFill" style="background:#4CAF50;height:100%;width:0%;transition:width .25s"></div></div>'
+    + '<div id="expLabel" style="color:#ccc">Initialisation…</div>';
+  document.body.appendChild(stat);
+  const setProgress = (pct, lbl) => {
+    const f = document.getElementById('expFill'); if (f) f.style.width = pct + '%';
+    const l = document.getElementById('expLabel'); if (l) l.textContent = lbl;
+  };
+
+  try {
+    const zip = new JSZip();
+    const photosFolder = opts.includePhotos ? zip.folder('photos') : null;
+
+    const features = [];
+    const jsonElements = [];
+    const rapportPoints = [];
+    const cols = ['id', 'projet_id', 'name', 'category', 'feature_type', 'latitude', 'longitude', 'auteur', 'created_at', 'description', 'color', 'photo_url', 'photo_url2', 'photo_file_1', 'photo_file_2'];
+    const csvRows = [cols.join(';')];
+
+    let photosDownloaded = 0;
+    let photosFailed = 0;
+
+    for (let i = 0; i < all.length; i++) {
+      const r = all[i];
+      setProgress(Math.round(((i + 1) / all.length) * 45), 'Préparation ' + (i + 1) + '/' + all.length);
+
+      const [lat, lon] = pointGeomToLatLon(r.geometry);
+      const photoFiles = { photo_file_1: '', photo_file_2: '' };
+
+      if (opts.includePhotos) {
+        const photoUrls = [r.photo_url, r.photo_url2];
+        for (let k = 0; k < photoUrls.length; k++) {
+          if (!photoUrls[k]) continue;
+          let ext = 'jpg';
+          const m = photoUrls[k].match(/\.([a-z0-9]{3,4})(\?|$)/i);
+          if (m) ext = m[1].toLowerCase();
+          const fname = 'photo_' + r.id + '_' + (k + 1) + '.' + ext;
+          photoFiles['photo_file_' + (k + 1)] = 'photos/' + fname;
+          try {
+            const resp = await fetch(photoUrls[k]);
+            if (resp.ok) {
+              const blob = await resp.blob();
+              photosFolder.file(fname, blob);
+              photosDownloaded++;
+            } else { photosFailed++; }
+          } catch (e) { photosFailed++; console.warn('photo échec', photoUrls[k], e); }
+        }
+      }
+
+      const props = {
+        id: r.id, projet_id: r.projet_id, name: r.name, category: r.category,
+        feature_type: r.feature_type, auteur: r.auteur, created_at: r.created_at,
+        description: r.description || '', color: r.color || '',
+        photo_url: r.photo_url || '', photo_url2: r.photo_url2 || '',
+        photo_file_1: photoFiles.photo_file_1, photo_file_2: photoFiles.photo_file_2
+      };
+      features.push({ type: 'Feature', geometry: r.geometry, properties: props });
+
+      const csvRow = Object.assign({}, props, {
+        latitude: lat !== null ? lat.toFixed(6) : '',
+        longitude: lon !== null ? lon.toFixed(6) : ''
+      });
+      csvRows.push(cols.map(c => JSON.stringify(csvRow[c] === null || csvRow[c] === undefined ? '' : csvRow[c])).join(';'));
+
+      jsonElements.push(Object.assign({}, props, { geometry: r.geometry }));
+      rapportPoints.push({ r: r, lat: lat, lon: lon, photoFiles: photoFiles });
+    }
+
+    let cartesDownloaded = 0;
+    let cartesFailed = 0;
+    const cartesIndex = [];
+    if (opts.includeCartes && cartesToInclude.length > 0) {
+      const cartesFolder = zip.folder('cartes');
+      for (let i = 0; i < cartesToInclude.length; i++) {
+        const c = cartesToInclude[i];
+        setProgress(45 + Math.round(((i + 1) / cartesToInclude.length) * 30), 'Carte ' + (i + 1) + '/' + cartesToInclude.length + ' : ' + (c.nom || ''));
+        let fname = (c.url_github.split('/').pop() || ('carte_' + c.id + '.html')).split('?')[0];
+        if (!fname.endsWith('.html')) fname += '.html';
+        try {
+          const resp = await fetch(c.url_github);
+          if (resp.ok) {
+            const html = await resp.text();
+            cartesFolder.file(fname, html);
+            cartesDownloaded++;
+            cartesIndex.push({ id: c.id, nom: c.nom, url: c.url_github, file: 'cartes/' + fname });
+          } else { cartesFailed++; cartesIndex.push({ id: c.id, nom: c.nom, url: c.url_github, error: 'HTTP ' + resp.status }); }
+        } catch (e) {
+          cartesFailed++;
+          cartesIndex.push({ id: c.id, nom: c.nom, url: c.url_github, error: e.message });
+          console.warn('carte échec', c.url_github, e);
+        }
+      }
+    }
+
+    setProgress(78, 'Assemblage du ZIP…');
+    zip.file('points.geojson', JSON.stringify({ type: 'FeatureCollection', features: features }, null, 2));
+    zip.file('points.csv', '﻿' + csvRows.join('\n'));
+    zip.file('points.json', JSON.stringify({
+      export_date: new Date().toISOString(),
+      filters: buildPointsFilterParams(),
+      total: jsonElements.length,
+      photos_downloaded: photosDownloaded,
+      photos_failed: photosFailed,
+      cartes_downloaded: cartesDownloaded,
+      cartes_failed: cartesFailed,
+      cartes: cartesIndex,
+      elements: jsonElements
+    }, null, 2));
+
+    if (opts.includeRapport) {
+      const cartesByProjet = buildCartesByProjetForReport(cartesAssocAll, cartesIndex);
+
+      let resolvedOrigins = {};
+      if (opts.smartCarteOrigin) {
+        setProgress(76, 'Résolution intelligente des cartes d\'origine…');
+        resolvedOrigins = await resolveCarteOriginsByContent(
+          rapportPoints, cartesByProjet,
+          msg => setProgress(77, 'Smart detect : ' + msg)
+        );
+
+        const idsToPersist = [];
+        const hashesToPersist = [];
+        Object.keys(resolvedOrigins).forEach(pid => {
+          const ro = resolvedOrigins[pid];
+          if (ro && ro.hash) { idsToPersist.push(parseInt(pid)); hashesToPersist.push(ro.hash); }
+        });
+        if (idsToPersist.length > 0) {
+          setProgress(79, 'Persistance des résolutions (' + idsToPersist.length + ' points)…');
+          try {
+            const n = await rpc('admin_set_carte_origins_bulk', {
+              p_ids: idsToPersist,
+              p_hashes: hashesToPersist
+            });
+            console.log('[Smart detect] ' + n + ' point(s) persisté(s) en base');
+            rapportPoints.forEach(p => {
+              const ro = resolvedOrigins[p.r.id];
+              if (ro && !p.r.created_on_carte_hash) p.r.created_on_carte_hash = ro.hash;
+            });
+          } catch (e) {
+            console.warn('[Smart detect] persistance échouée:', e);
+            showStatus('Détection OK mais persistance en base échouée : ' + e.message, 'error');
+          }
+        }
+      }
+
+      setProgress(82, 'Génération du rapport HTML…');
+      const rapportHtml = buildRapportHtml(rapportPoints, {
+        filters: buildPointsFilterParams(),
+        cartesByProjet: cartesByProjet,
+        resolvedOrigins: resolvedOrigins
+      });
+      zip.file('rapport.html', rapportHtml);
+    }
+
+    setProgress(85, 'Compression…');
+    const zipBlob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+    setProgress(100, 'Téléchargement…');
+
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(zipBlob);
+    a.download = 'points_complet_' + new Date().toISOString().slice(0, 10) + '.zip';
+    a.click();
+    URL.revokeObjectURL(a.href);
+
+    let msg = all.length + ' point(s) exportés';
+    if (opts.includePhotos) {
+      msg += ' · ' + photosDownloaded + ' photo(s)';
+      if (photosFailed > 0) msg += ' (' + photosFailed + ' échouée(s))';
+    }
+    if (opts.includeCartes) {
+      msg += ' · ' + cartesDownloaded + ' carte(s)';
+      if (cartesFailed > 0) msg += ' (' + cartesFailed + ' échouée(s))';
+    }
+    if (opts.includeRapport) msg += ' · rapport.html';
+    showStatus(msg, 'success');
+  } catch (err) {
+    showStatus('Erreur export complet : ' + err.message, 'error');
+  } finally {
+    if (stat.parentNode) stat.parentNode.removeChild(stat);
+  }
+}
+
+let correctionsState = { page: 0, pageSize: 50, total: 0, rows: [] };
+async function renderCorrections() {
+  const el = document.getElementById('tab-corrections');
+  el.innerHTML = '<div class="block"><h2>Modération corrections</h2>'
+    + '<div class="toolbar"><button class="btn btn-secondary btn-mini" id="corrRefresh">Actualiser</button></div>'
+    + '<div id="corrTableArea"><div class="loader">Chargement…</div></div></div>';
+  document.getElementById('corrRefresh').onclick = () => loadCorrectionsPage();
+  await loadCorrectionsPage();
+}
+async function loadCorrectionsPage() {
+  const area = document.getElementById('corrTableArea');
+  area.innerHTML = '<div class="loader">Chargement…</div>';
+  try {
+    const [rows, total] = await Promise.all([
+      rpc('admin_list_corrections', { p_limit: correctionsState.pageSize, p_offset: correctionsState.page * correctionsState.pageSize }),
+      rpc('admin_count_corrections', {})
+    ]);
+    correctionsState.rows = rows; correctionsState.total = total;
+    renderCorrectionsTable();
+  } catch (err) { area.innerHTML = '<div class="loader" style="color:#c00">Erreur : ' + escapeHtml(err.message) + '</div>'; }
+}
+function renderCorrectionsTable() {
+  const area = document.getElementById('corrTableArea');
+  if (correctionsState.rows.length === 0) { area.innerHTML = '<div class="loader">Aucune correction.</div>'; return; }
+  const cols = Object.keys(correctionsState.rows[0]).filter(k => k !== 'id');
+  let h = '<table class="matrix"><thead><tr><th>ID</th>';
+  cols.forEach(c => { h += '<th>' + escapeHtml(c) + '</th>'; });
+  h += '<th>Action</th></tr></thead><tbody>';
+  correctionsState.rows.forEach(r => {
+    h += '<tr><td>' + r.id + '</td>';
+    cols.forEach(c => {
+      let v = r[c];
+      if (typeof v === 'string' && v.length > 80) v = v.substring(0, 80) + '…';
+      if (c === 'created_at' && v) v = fmtDate(v);
+      h += '<td style="font-size:11px;text-align:left;max-width:200px;word-break:break-word;">' + escapeHtml(v) + '</td>';
+    });
+    h += '<td class="actions">'
+      + '<button class="btn btn-mini btn-secondary" data-edit-corr="' + r.id + '">✎</button> '
+      + '<button class="btn btn-mini btn-danger" data-delete-corr="' + r.id + '">×</button>'
+      + '</td></tr>';
+  });
+  h += '</tbody></table>';
+  const totalPages = Math.max(1, Math.ceil(correctionsState.total / correctionsState.pageSize));
+  h += '<div class="pagination">'
+    + '<button id="cPrev"' + (correctionsState.page === 0 ? ' disabled' : '') + '>‹ Préc</button>'
+    + '<span>Page ' + (correctionsState.page + 1) + ' / ' + totalPages + ' (' + correctionsState.total + ' total)</span>'
+    + '<button id="cNext"' + (correctionsState.page + 1 >= totalPages ? ' disabled' : '') + '>Suiv ›</button>'
+    + '</div>';
+  area.innerHTML = h;
+  area.querySelectorAll('button[data-delete-corr]').forEach(b => b.onclick = () => onDeleteCorrection(parseInt(b.dataset.deleteCorr)));
+  area.querySelectorAll('button[data-edit-corr]').forEach(b => b.onclick = () => onEditCorrection(parseInt(b.dataset.editCorr)));
+  const prev = document.getElementById('cPrev'); if (prev) prev.onclick = () => { correctionsState.page--; loadCorrectionsPage(); };
+  const next = document.getElementById('cNext'); if (next) next.onclick = () => { correctionsState.page++; loadCorrectionsPage(); };
+}
+async function onDeleteCorrection(id) {
+  if (!confirm('Supprimer la correction ' + id + ' ?')) return;
+  try { await rpc('admin_delete_correction', { corr_id: id }); showStatus('Supprimée', 'success'); await loadCorrectionsPage(); refreshStatusBar(); }
+  catch (err) { showStatus('Erreur : ' + err.message, 'error'); }
+}
+async function onEditCorrection(id) {
+  const r = correctionsState.rows.find(x => x.id === id); if (!r) return;
+  const nc = prompt('Nom corrigé :', r.nom_corrige || ''); if (nc === null) return;
+  const co = prompt('Commune :', r.commune || ''); if (co === null) return;
+  const no = prompt('Notes :', r.notes || ''); if (no === null) return;
+  const au = prompt('Auteur :', r.auteur || ''); if (au === null) return;
+  try {
+    await rpc('admin_update_correction', { p_id: id, p_nom_corrige: nc || null, p_commune: co || null, p_notes: no || null, p_auteur: au || null });
+    showStatus('Modifiée', 'success');
+    await loadCorrectionsPage();
+  } catch (err) { showStatus('Erreur : ' + err.message, 'error'); }
+}
+
+let lexiqueState = { subtab: 'termes', search: '', categorie: '', statut: '', page: 0, pageSize: 50, total: 0, rows: [], lexiqueCategories: [], lexiqueStatuts: [], definitionsLexiqueId: null, defsRows: [], assocsRows: [], selected: new Set() };
+
+async function renderLexique() {
+  const el = document.getElementById('tab-lexique');
+  if (lexiqueState.lexiqueCategories.length === 0) {
+    try { lexiqueState.lexiqueCategories = await rpc('admin_lexique_categories', {}); } catch(e){}
+  }
+  if (lexiqueState.lexiqueStatuts.length === 0) {
+    try { lexiqueState.lexiqueStatuts = await rpc('admin_lexique_statuts', {}); } catch(e){}
+  }
+  let h = '<div class="subtabs">'
+    + '<button class="subtab' + (lexiqueState.subtab === 'termes' ? ' active' : '') + '" data-subtab="termes">Termes</button>'
+    + '<button class="subtab' + (lexiqueState.subtab === 'definitions' ? ' active' : '') + '" data-subtab="definitions">Définitions</button>'
+    + '<button class="subtab' + (lexiqueState.subtab === 'associations' ? ' active' : '') + '" data-subtab="associations">Associations toponyme↔terme</button>'
+    + '</div><div id="lexContent"></div>';
+  el.innerHTML = h;
+  el.querySelectorAll('.subtab').forEach(b => b.onclick = () => { lexiqueState.subtab = b.dataset.subtab; renderLexique(); });
+  if (lexiqueState.subtab === 'termes') renderLexiqueTermes();
+  else if (lexiqueState.subtab === 'definitions') renderLexiqueDefs();
+  else renderLexiqueAssocs();
+}
+
+function renderLexiqueTermes() {
+  const c = document.getElementById('lexContent');
+  let catOpts = '<option value="">Toutes catégories</option>';
+  lexiqueState.lexiqueCategories.forEach(cat => { catOpts += '<option value="' + escapeHtml(cat.categorie) + '"' + (lexiqueState.categorie === cat.categorie ? ' selected' : '') + '>' + escapeHtml(cat.categorie) + ' (' + cat.nb + ')</option>'; });
+  let statOpts = '<option value="">Tous statuts</option>';
+  lexiqueState.lexiqueStatuts.forEach(s => { statOpts += '<option value="' + escapeHtml(s.statut) + '"' + (lexiqueState.statut === s.statut ? ' selected' : '') + '>' + escapeHtml(s.statut) + ' (' + s.nb + ')</option>'; });
+  let h = '<div class="block"><h2>Termes du lexique</h2><div class="toolbar">'
+    + '<input type="text" id="lexSearch" placeholder="Rechercher un terme…" value="' + escapeHtml(lexiqueState.search) + '" style="min-width:200px">'
+    + '<select id="lexCateg">' + catOpts + '</select>'
+    + '<select id="lexStatut">' + statOpts + '</select>'
+    + '<button class="btn btn-secondary btn-mini" id="lexRefresh">Chercher</button>'
+    + '<button class="btn btn-mini" id="lexCreate">+ Nouveau terme</button>'
+    + '<button class="btn btn-secondary btn-mini" id="lexExport">Export CSV</button>'
+    + '<button class="btn btn-mini" id="lexBulkValid" style="background:#28a745" disabled>Valider sélection</button>'
+    + '<button class="btn btn-secondary btn-mini" id="lexBulkStatus" disabled>Statut...</button>'
+    + '<button class="btn btn-secondary btn-mini" id="lexClearSel">Vider</button>'
+    + '</div><div id="lexTermesArea"><div class="loader">Chargement…</div></div></div>';
+  c.innerHTML = h;
+  document.getElementById('lexSearch').onkeydown = e => { if (e.key === 'Enter') { lexiqueState.search = e.target.value; lexiqueState.page = 0; loadLexiqueTermes(); } };
+  document.getElementById('lexCateg').onchange = e => { lexiqueState.categorie = e.target.value; lexiqueState.page = 0; loadLexiqueTermes(); };
+  document.getElementById('lexStatut').onchange = e => { lexiqueState.statut = e.target.value; lexiqueState.page = 0; loadLexiqueTermes(); };
+  document.getElementById('lexRefresh').onclick = () => { lexiqueState.search = document.getElementById('lexSearch').value; lexiqueState.page = 0; loadLexiqueTermes(); };
+  document.getElementById('lexCreate').onclick = onCreateLexique;
+  document.getElementById('lexExport').onclick = onExportLexique;
+  document.getElementById('lexBulkValid').onclick = () => onBulkLexiqueStatus('valide');
+  document.getElementById('lexBulkStatus').onclick = onBulkLexiqueStatusPrompt;
+  document.getElementById('lexClearSel').onclick = () => { lexiqueState.selected.clear(); loadLexiqueTermes(); };
+  loadLexiqueTermes();
+}
+
+function updateLexBulkBtns() {
+  const n = lexiqueState.selected.size;
+  ['lexBulkValid', 'lexBulkStatus'].forEach(id => {
+    const b = document.getElementById(id);
+    if (b) {
+      b.disabled = n === 0;
+      if (id === 'lexBulkValid') b.textContent = n === 0 ? 'Valider sélection' : '✓ Valider ' + n;
+      if (id === 'lexBulkStatus') b.textContent = n === 0 ? 'Statut...' : 'Statut → ' + n;
+    }
+  });
+}
+
+async function onBulkLexiqueStatus(newStatus) {
+  if (lexiqueState.selected.size === 0) return;
+  if (!confirm('Passer ' + lexiqueState.selected.size + ' terme(s) au statut "' + newStatus + '" ?')) return;
+  try {
+    const ids = Array.from(lexiqueState.selected);
+    const n = await rpc('admin_bulk_update_lexique_status', { p_ids: ids, p_new_status: newStatus });
+    showStatus(n + ' terme(s) mis à jour', 'success');
+    lexiqueState.selected.clear();
+    loadLexiqueTermes(); refreshStatusBar();
+  } catch (err) { showStatus('Erreur : ' + err.message, 'error'); }
+}
+
+async function onBulkLexiqueStatusPrompt() {
+  const s = prompt('Nouveau statut pour ' + lexiqueState.selected.size + ' terme(s) :\n(valide / propose / rejete)', 'valide');
+  if (!s) return;
+  onBulkLexiqueStatus(s.trim());
+}
+
+async function onExportLexique() {
+  showStatus('Export lexique en cours…', 'success');
+  try {
+    const all = [];
+    let offset = 0;
+    while (true) {
+      const rows = await rpc('admin_list_lexique', {
+        p_search: lexiqueState.search || null,
+        p_categorie: lexiqueState.categorie || null,
+        p_statut: lexiqueState.statut || null,
+        p_limit: 1000, p_offset: offset
+      });
+      if (rows.length === 0) break;
+      all.push(...rows); offset += 1000;
+      if (rows.length < 1000) break;
+    }
+    if (all.length === 0) { showStatus('Aucun terme à exporter', 'error'); return; }
+    const cols = ['id', 'terme', 'terme_normalise', 'categorie', 'statut', 'created_at', 'updated_at'];
+    const lines = [cols.join(';')];
+    all.forEach(r => lines.push(cols.map(c => JSON.stringify(r[c] === null || r[c] === undefined ? '' : r[c])).join(';')));
+    const blob = new Blob(['﻿' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = 'lexique_' + new Date().toISOString().slice(0, 10) + '.csv';
+    a.click();
+    showStatus(all.length + ' terme(s) exportés', 'success');
+  } catch (err) { showStatus('Erreur export : ' + err.message, 'error'); }
+}
+async function loadLexiqueTermes() {
+  const area = document.getElementById('lexTermesArea');
+  area.innerHTML = '<div class="loader">Chargement…</div>';
+  try {
+    const [rows, total] = await Promise.all([
+      rpc('admin_list_lexique', { p_search: lexiqueState.search || null, p_categorie: lexiqueState.categorie || null, p_statut: lexiqueState.statut || null, p_limit: lexiqueState.pageSize, p_offset: lexiqueState.page * lexiqueState.pageSize }),
+      rpc('admin_count_lexique', { p_search: lexiqueState.search || null, p_categorie: lexiqueState.categorie || null, p_statut: lexiqueState.statut || null })
+    ]);
+    lexiqueState.rows = rows; lexiqueState.total = total;
+    let h = '<table class="matrix"><thead><tr><th><input type="checkbox" id="lexSelectAll"></th><th class="name-col">Terme</th><th>Normalisé</th><th>Catégorie</th><th>Statut</th><th>Actions</th></tr></thead><tbody>';
+    rows.forEach(r => {
+      const isPropose = r.statut && r.statut !== 'valide';
+      const statutStyle = isPropose ? ' style="color:#c47e3e;font-weight:600"' : '';
+      const checked = lexiqueState.selected.has(r.id) ? ' checked' : '';
+      h += '<tr>'
+        + '<td><input type="checkbox" class="lexCheck" data-id="' + escapeHtml(r.id) + '"' + checked + '></td>'
+        + '<td class="name-cell">' + escapeHtml(r.terme) + '</td>'
+        + '<td style="font-size:11px">' + escapeHtml(r.terme_normalise) + '</td>'
+        + '<td style="font-size:11px">' + escapeHtml(r.categorie || '-') + '</td>'
+        + '<td style="font-size:11px"' + statutStyle + '>' + escapeHtml(r.statut || '-') + '</td>'
+        + '<td class="actions">'
+        + (isPropose ? '<button class="btn btn-mini" style="background:#28a745" data-approve-lex="' + r.id + '" title="Valider la proposition">✓</button> ' : '')
+        + '<button class="btn btn-mini btn-secondary" data-defs="' + r.id + '">Défs</button> '
+        + '<button class="btn btn-mini btn-secondary" data-edit-lex="' + r.id + '">✎</button> '
+        + '<button class="btn btn-mini btn-danger" data-del-lex="' + r.id + '">×</button>'
+        + '</td></tr>';
+    });
+    h += '</tbody></table>';
+    const totalPages = Math.max(1, Math.ceil(total / lexiqueState.pageSize));
+    h += '<div class="pagination">'
+      + '<button id="lexPrev"' + (lexiqueState.page === 0 ? ' disabled' : '') + '>‹</button>'
+      + '<span>Page ' + (lexiqueState.page + 1) + ' / ' + totalPages + ' (' + total + ' termes)</span>'
+      + '<button id="lexNext"' + (lexiqueState.page + 1 >= totalPages ? ' disabled' : '') + '>›</button></div>';
+    area.innerHTML = h;
+    area.querySelectorAll('button[data-edit-lex]').forEach(b => b.onclick = () => onEditLexique(b.dataset.editLex));
+    area.querySelectorAll('button[data-del-lex]').forEach(b => b.onclick = () => onDeleteLexique(b.dataset.delLex));
+    area.querySelectorAll('button[data-approve-lex]').forEach(b => b.onclick = () => onApproveLexique(b.dataset.approveLex));
+    area.querySelectorAll('input.lexCheck').forEach(cb => {
+      cb.onchange = e => {
+        const id = e.target.dataset.id;
+        if (e.target.checked) lexiqueState.selected.add(id);
+        else lexiqueState.selected.delete(id);
+        updateLexBulkBtns();
+      };
+    });
+    const selAll = document.getElementById('lexSelectAll');
+    if (selAll) selAll.onchange = e => {
+      rows.forEach(r => { if (e.target.checked) lexiqueState.selected.add(r.id); else lexiqueState.selected.delete(r.id); });
+      area.querySelectorAll('input.lexCheck').forEach(cb => { cb.checked = e.target.checked; });
+      updateLexBulkBtns();
+    };
+    updateLexBulkBtns();
+    area.querySelectorAll('button[data-defs]').forEach(b => b.onclick = () => { lexiqueState.definitionsLexiqueId = b.dataset.defs; lexiqueState.subtab = 'definitions'; renderLexique(); });
+    const prev = document.getElementById('lexPrev'); if (prev) prev.onclick = () => { lexiqueState.page--; loadLexiqueTermes(); };
+    const next = document.getElementById('lexNext'); if (next) next.onclick = () => { lexiqueState.page++; loadLexiqueTermes(); };
+  } catch (err) { area.innerHTML = '<div class="loader" style="color:#c00">' + escapeHtml(err.message) + '</div>'; }
+}
+async function onCreateLexique() {
+  const t = prompt('Nouveau terme :'); if (!t) return;
+  const cat = prompt('Catégorie (optionnel) :') || null;
+  try { await rpc('admin_create_lexique', { p_terme: t.trim(), p_categorie: cat }); showStatus('Terme créé', 'success'); loadLexiqueTermes(); refreshStatusBar(); }
+  catch (err) { showStatus('Erreur : ' + err.message, 'error'); }
+}
+async function onEditLexique(id) {
+  const r = lexiqueState.rows.find(x => x.id === id); if (!r) return;
+  const t = prompt('Terme :', r.terme); if (t === null) return;
+  const cat = prompt('Catégorie :', r.categorie || ''); if (cat === null) return;
+  const stat = prompt('Statut (valide / propose / rejete) :', r.statut || 'valide'); if (stat === null) return;
+  try { await rpc('admin_update_lexique', { p_id: id, p_terme: t.trim() || null, p_categorie: cat.trim() || null, p_statut: stat.trim() || null }); showStatus('Modifié', 'success'); loadLexiqueTermes(); }
+  catch (err) { showStatus('Erreur : ' + err.message, 'error'); }
+}
+async function onDeleteLexique(id) {
+  if (!confirm('Supprimer ce terme ?')) return;
+  try {
+    let result = await rpc('admin_delete_lexique', { p_id: id, p_force: false });
+    if (typeof result === 'string' && result.startsWith('BLOCK:')) {
+      const msg = result.substring(6);
+      if (!confirm('ATTENTION : ' + msg + '\n\nForcer la suppression en cascade ?')) return;
+      result = await rpc('admin_delete_lexique', { p_id: id, p_force: true });
+    }
+    showStatus(typeof result === 'string' ? result.replace(/^OK:/, '') : 'Supprimé', 'success');
+    loadLexiqueTermes(); refreshStatusBar();
+  } catch (err) { showStatus('Erreur : ' + err.message, 'error'); }
+}
+
+async function onApproveLexique(id) {
+  try {
+    await rpc('admin_update_lexique', { p_id: id, p_statut: 'valide' });
+    showStatus('Terme validé', 'success');
+    loadLexiqueTermes();
+  } catch (err) { showStatus('Erreur : ' + err.message, 'error'); }
+}
+
+async function renderLexiqueDefs() {
+  const c = document.getElementById('lexContent');
+  let termeName = '';
+  if (lexiqueState.definitionsLexiqueId) {
+    const r = lexiqueState.rows.find(x => x.id === lexiqueState.definitionsLexiqueId);
+    if (r) termeName = r.terme;
+  }
+  let h = '<div class="block"><h2>Définitions ' + (termeName ? '(pour "' + escapeHtml(termeName) + '")' : '(toutes)') + '</h2>';
+  h += '<div class="toolbar">';
+  if (lexiqueState.definitionsLexiqueId) h += '<button class="btn btn-secondary btn-mini" id="defsAll">Voir toutes</button> ';
+  h += '<button class="btn btn-mini" id="defsCreate">+ Nouvelle définition</button></div>';
+  h += '<div id="defsArea"><div class="loader">Chargement…</div></div></div>';
+  c.innerHTML = h;
+  if (lexiqueState.definitionsLexiqueId) document.getElementById('defsAll').onclick = () => { lexiqueState.definitionsLexiqueId = null; renderLexiqueDefs(); };
+  document.getElementById('defsCreate').onclick = onCreateDefinition;
+  try {
+    const rows = await rpc('admin_list_definitions', { p_lexique_id: lexiqueState.definitionsLexiqueId || null, p_limit: 200, p_offset: 0 });
+    lexiqueState.defsRows = rows;
+    let h2 = '<table class="matrix"><thead><tr><th>Ordre</th><th class="name-col">Texte</th><th>Source</th><th>Actions</th></tr></thead><tbody>';
+    rows.forEach(r => {
+      h2 += '<tr><td>' + (r.ordre || 0) + '</td>'
+        + '<td class="name-cell" style="max-width:400px;word-break:break-word;">' + escapeHtml(r.texte || '-') + '</td>'
+        + '<td style="font-size:11px">' + escapeHtml(r.source_abrege || r.source || '-') + '</td>'
+        + '<td class="actions">'
+        + '<button class="btn btn-mini btn-secondary" data-edit-def="' + r.id + '">Éditer</button> '
+        + '<button class="btn btn-mini btn-danger" data-del-def="' + r.id + '">×</button>'
+        + '</td></tr>';
+    });
+    h2 += '</tbody></table>';
+    document.getElementById('defsArea').innerHTML = h2 || '<div class="loader">Aucune définition.</div>';
+    document.querySelectorAll('button[data-edit-def]').forEach(b => b.onclick = () => onEditDefinition(b.dataset.editDef));
+    document.querySelectorAll('button[data-del-def]').forEach(b => b.onclick = () => onDeleteDefinition(b.dataset.delDef));
+  } catch (err) { document.getElementById('defsArea').innerHTML = '<div class="loader" style="color:#c00">' + escapeHtml(err.message) + '</div>'; }
+}
+async function onCreateDefinition() {
+  const lexId = lexiqueState.definitionsLexiqueId || prompt('UUID du terme (lexique_id) :');
+  if (!lexId) { showStatus('lexique_id requis', 'error'); return; }
+  const texte = prompt('Texte de la définition :'); if (!texte) return;
+  const src = prompt('Source (optionnel) :') || null;
+  const srcAbr = prompt('Source abrégée (optionnel) :') || null;
+  try { await rpc('admin_create_definition', { p_lexique_id: lexId, p_texte: texte, p_source: src, p_source_abrege: srcAbr, p_ordre: 0 }); showStatus('Définition créée', 'success'); renderLexiqueDefs(); refreshStatusBar(); }
+  catch (err) { showStatus('Erreur : ' + err.message, 'error'); }
+}
+async function onEditDefinition(id) {
+  const r = lexiqueState.defsRows.find(x => x.id === id); if (!r) return;
+  const texte = prompt('Texte :', r.texte); if (texte === null) return;
+  const src = prompt('Source :', r.source || ''); if (src === null) return;
+  const srcAbr = prompt('Source abrégée :', r.source_abrege || ''); if (srcAbr === null) return;
+  const ordre = prompt('Ordre :', r.ordre != null ? r.ordre : '0'); if (ordre === null) return;
+  const ordreN = parseInt(ordre);
+  try {
+    await rpc('admin_update_definition', { p_id: id, p_texte: texte, p_source: src || null, p_source_abrege: srcAbr || null, p_ordre: isNaN(ordreN) ? null : ordreN });
+    showStatus('Modifié', 'success');
+    renderLexiqueDefs();
+  } catch (err) { showStatus('Erreur : ' + err.message, 'error'); }
+}
+async function onDeleteDefinition(id) {
+  if (!confirm('Supprimer cette définition ?')) return;
+  try { await rpc('admin_delete_definition', { p_id: id }); showStatus('Supprimée', 'success'); renderLexiqueDefs(); refreshStatusBar(); }
+  catch (err) { showStatus('Erreur : ' + err.message, 'error'); }
+}
+
+function _assocStatutBadge(s) {
+  const m = { valide: ['#16a34a', 'validé'], hypothese: ['#d97706', 'hypothèse'],
+              propose: ['#2563eb', 'proposé'], rejete: ['#9ca3af', 'rejeté'] };
+  const x = m[s] || ['#6b7280', s || '?'];
+  return '<span style="background:' + x[0] + ';color:#fff;border-radius:8px;'
+    + 'padding:1px 7px;font-size:11px;white-space:nowrap">' + escapeHtml(x[1]) + '</span>';
+}
+function _assocDupKey(a) {
+  return (a.toponyme_normalise || (a.toponyme || '').toLowerCase())
+    + '|' + (a.terme_id || a.terme_texte || '');
+}
+async function renderLexiqueAssocs() {
+  const c = document.getElementById('lexContent');
+  c.innerHTML = '<div class="block"><h2>Associations toponyme ↔ terme</h2>'
+    + '<div class="toolbar">'
+    + '<input type="text" id="assocFilter" placeholder="Filtrer (toponyme, commune, terme, statut, auteur)…" style="min-width:260px">'
+    + '<button class="btn btn-mini btn-secondary" id="assocRefresh">Rafraîchir</button>'
+    + '</div>'
+    + '<div id="assocSummary" style="font-size:12px;color:#6b5a48;margin:8px 0"></div>'
+    + '<div id="assocArea"><div class="loader">Chargement…</div></div></div>';
+  document.getElementById('assocRefresh').onclick = renderLexiqueAssocs;
+  document.getElementById('assocFilter').oninput = function() { _assocRenderTable(this.value); };
+  try {
+    const rows = await rpc('admin_list_assoc_lex', { p_limit: 5000, p_offset: 0 });
+    lexiqueState.assocsRows = rows;
+    _assocRenderTable('');
+  } catch (err) {
+    document.getElementById('assocArea').innerHTML =
+      '<div class="loader" style="color:#c00">' + escapeHtml(err.message) + '</div>';
+  }
+}
+function _assocRenderTable(filter) {
+  const all = lexiqueState.assocsRows || [];
+  const dupCount = {};
+  all.forEach(a => { const k = _assocDupKey(a); dupCount[k] = (dupCount[k] || 0) + 1; });
+  const f = (filter || '').trim().toLowerCase();
+  let rows = all;
+  if (f) rows = all.filter(a => [a.toponyme, a.commune, a.commune_code, a.terme_texte,
+    a.statut, a.created_by, a.microregion].some(v => (v || '').toString().toLowerCase().includes(f)));
+  rows = rows.slice().sort((a, b) =>
+    (a.toponyme_normalise || '').localeCompare(b.toponyme_normalise || '')
+    || (a.terme_texte || '').localeCompare(b.terme_texte || '')
+    || (a.created_at || '').localeCompare(b.created_at || ''));
+  const byStatut = {};
+  all.forEach(a => { const s = a.statut || '?'; byStatut[s] = (byStatut[s] || 0) + 1; });
+  const nbDup = Object.keys(dupCount).reduce((s, k) => s + (dupCount[k] > 1 ? dupCount[k] - 1 : 0), 0);
+  const sum = document.getElementById('assocSummary');
+  if (sum) sum.innerHTML = '<b>' + all.length + '</b> association(s) - '
+    + Object.keys(byStatut).sort().map(s => _assocStatutBadge(s) + '&nbsp;' + byStatut[s]).join(' &nbsp; ')
+    + ' &nbsp;·&nbsp; <b style="color:#b45309">' + nbDup + '</b> doublon(s) a nettoyer'
+    + (f ? ' &nbsp;·&nbsp; <i>' + rows.length + ' affichée(s)</i>' : '');
+  let h = '<table class="matrix"><thead><tr>'
+    + '<th class="name-col">Toponyme (valeur exacte stockée)</th>'
+    + '<th>Commune</th><th>Terme corse</th><th>Statut</th><th>Créé</th><th>Action</th>'
+    + '</tr></thead><tbody>';
+  if (!rows.length) {
+    h += '<tr><td colspan="6" style="text-align:center;color:#999">Aucune association</td></tr>';
+  }
+  rows.forEach(r => {
+    const k = _assocDupKey(r), isDup = dupCount[k] > 1;
+    h += '<tr' + (isDup ? ' style="background:#fff7ed"' : '') + '>'
+      + '<td class="name-cell"><span style="font-family:monospace">'
+      + escapeHtml(r.toponyme || '-') + '</span>'
+      + (isDup ? ' <span title="Meme toponyme + terme enregistre ' + dupCount[k]
+        + ' fois" style="background:#f59e0b;color:#fff;border-radius:8px;padding:0 6px;'
+        + 'font-size:10px">doublon ×' + dupCount[k] + '</span>' : '')
+      + '<div style="font-size:10px;color:#999">normalisé : '
+      + escapeHtml(r.toponyme_normalise || '-') + '</div></td>'
+      + '<td>' + escapeHtml(r.commune || '-')
+      + '<div style="font-size:10px;color:#999">' + escapeHtml(r.commune_code || 'code manquant') + '</div></td>'
+      + '<td>' + (r.terme_texte ? escapeHtml(r.terme_texte)
+        : '<span style="color:#c00;font-size:11px">terme sans texte ('
+          + escapeHtml((r.terme_id || '').slice(0, 8)) + '…)</span>') + '</td>'
+      + '<td>' + _assocStatutBadge(r.statut) + '</td>'
+      + '<td style="font-size:11px;color:#777">' + escapeHtml((r.created_at || '').slice(0, 10))
+      + '<div>' + escapeHtml(r.created_by || '-') + '</div></td>'
+      + '<td class="actions">'
+      + '<button class="btn btn-mini btn-secondary" data-edit-assoc="' + r.id + '">✎</button> '
+      + '<button class="btn btn-mini btn-danger" data-del-assoc="' + r.id + '">×</button>'
+      + '</td></tr>';
+  });
+  h += '</tbody></table>';
+  document.getElementById('assocArea').innerHTML = h;
+  document.querySelectorAll('button[data-del-assoc]').forEach(b => b.onclick = () => onDeleteAssoc(b.dataset.delAssoc));
+  document.querySelectorAll('button[data-edit-assoc]').forEach(b => b.onclick = () => onEditAssoc(b.dataset.editAssoc));
+}
+async function onDeleteAssoc(id) {
+  if (!confirm('Supprimer cette association ?')) return;
+  try { await rpc('admin_delete_assoc_lex', { p_id: id }); showStatus('Supprimée', 'success'); renderLexiqueAssocs(); refreshStatusBar(); }
+  catch (err) { showStatus('Erreur : ' + err.message, 'error'); }
+}
+async function onEditAssoc(id) {
+  const r = lexiqueState.assocsRows.find(x => x.id === id); if (!r) return;
+  const top = prompt('Toponyme :', r.toponyme || ''); if (top === null) return;
+  const co = prompt('Commune :', r.commune || ''); if (co === null) return;
+  const coc = prompt('Code commune (ex: 2B051) :', r.commune_code || ''); if (coc === null) return;
+  const st = prompt('Statut (valide / propose / rejete) :', r.statut || 'valide'); if (st === null) return;
+  const no = prompt('Notes :', r.notes || ''); if (no === null) return;
+  const mr = prompt('Microrégion :', r.microregion || ''); if (mr === null) return;
+  try {
+    await rpc('admin_update_assoc_lex', {
+      p_id: id, p_toponyme: top || null, p_commune: co || null,
+      p_commune_code: coc || null, p_statut: st || null,
+      p_notes: no || null, p_microregion: mr || null
+    });
+    showStatus('Modifiée', 'success');
+    renderLexiqueAssocs();
+  } catch (err) { showStatus('Erreur : ' + err.message, 'error'); }
+}
+
+let refState = { subtab: 'sources' };
+function renderRef() {
+  const el = document.getElementById('tab-ref');
+  el.innerHTML = '<div class="subtabs">'
+    + '<button class="subtab' + (refState.subtab === 'sources' ? ' active' : '') + '" data-r="sources">Sources biblio</button>'
+    + '<button class="subtab' + (refState.subtab === 'categories' ? ' active' : '') + '" data-r="categories">Catégories</button>'
+    + '<button class="subtab' + (refState.subtab === 'selections' ? ' active' : '') + '" data-r="selections">Sélections sauvées</button>'
+    + '</div><div id="refContent"></div>';
+  el.querySelectorAll('.subtab').forEach(b => b.onclick = () => { refState.subtab = b.dataset.r; renderRef(); });
+  if (refState.subtab === 'sources') renderSources();
+  else if (refState.subtab === 'categories') renderCategoriesUI();
+  else renderSavedSelections();
+}
+async function renderSources() {
+  const c = document.getElementById('refContent');
+  c.innerHTML = '<div class="block"><h2>Sources bibliographiques</h2><div class="toolbar"><button class="btn btn-mini" id="srcCreate">+ Nouvelle source</button></div><div id="srcArea"><div class="loader">Chargement…</div></div></div>';
+  document.getElementById('srcCreate').onclick = onCreateSource;
+  try {
+    const rows = await rpc('admin_list_sources', {});
+    let h = '<table class="matrix"><thead><tr><th>Code</th><th class="name-col">Référence</th><th>Auteur</th><th>Année</th><th>Fiabilité</th><th>Actions</th></tr></thead><tbody>';
+    rows.forEach(r => {
+      h += '<tr><td>' + escapeHtml(r.code) + '</td>'
+        + '<td class="name-cell" style="max-width:400px;word-break:break-word;">' + escapeHtml(r.reference_complete) + '</td>'
+        + '<td style="font-size:11px">' + escapeHtml(r.auteur || '-') + '</td>'
+        + '<td>' + (r.annee || '-') + '</td>'
+        + '<td>' + (r.fiabilite || 5) + '/10</td>'
+        + '<td class="actions">'
+        + '<button class="btn btn-mini btn-secondary" data-edit-src="' + r.id + '">Éditer</button> '
+        + '<button class="btn btn-mini btn-danger" data-del-src="' + r.id + '">×</button>'
+        + '</td></tr>';
+    });
+    h += '</tbody></table>';
+    document.getElementById('srcArea').innerHTML = h;
+    document.querySelectorAll('button[data-edit-src]').forEach(b => b.onclick = () => onEditSource(b.dataset.editSrc, rows));
+    document.querySelectorAll('button[data-del-src]').forEach(b => b.onclick = () => onDeleteSource(b.dataset.delSrc));
+  } catch (err) { document.getElementById('srcArea').innerHTML = '<div class="loader" style="color:#c00">' + escapeHtml(err.message) + '</div>'; }
+}
+async function onCreateSource() {
+  const code = prompt('Code (ex: Ceccaldi, 1968) :'); if (!code) return;
+  const ref = prompt('Référence complète :'); if (!ref) return;
+  const aut = prompt('Auteur :') || null;
+  const ann = parseInt(prompt('Année :')) || null;
+  try { await rpc('admin_create_source', { p_code: code, p_ref_complete: ref, p_auteur: aut, p_annee: ann, p_description: null, p_fiabilite: 5 }); showStatus('Créée', 'success'); renderSources(); refreshStatusBar(); }
+  catch (err) { showStatus('Erreur : ' + err.message, 'error'); }
+}
+async function onEditSource(id, rows) {
+  const r = rows.find(x => x.id === id); if (!r) return;
+  const code = prompt('Code :', r.code); if (code === null) return;
+  const ref = prompt('Référence complète :', r.reference_complete); if (ref === null) return;
+  const aut = prompt('Auteur :', r.auteur || ''); if (aut === null) return;
+  const ann = prompt('Année :', r.annee || ''); if (ann === null) return;
+  const desc = prompt('Description :', r.description || ''); if (desc === null) return;
+  const fiab = prompt('Fiabilité (1-10) :', r.fiabilite || '5'); if (fiab === null) return;
+  const annN = parseInt(ann); const fiabN = parseInt(fiab);
+  try {
+    await rpc('admin_update_source', {
+      p_id: id, p_code: code, p_ref_complete: ref,
+      p_auteur: aut || null, p_annee: isNaN(annN) ? null : annN,
+      p_description: desc || null, p_fiabilite: isNaN(fiabN) ? null : fiabN
+    });
+    showStatus('Modifié', 'success'); renderSources();
+  } catch (err) { showStatus('Erreur : ' + err.message, 'error'); }
+}
+async function onDeleteSource(id) {
+  if (!confirm('Supprimer cette source ?')) return;
+  try { await rpc('admin_delete_source', { p_id: id }); showStatus('Supprimée', 'success'); renderSources(); refreshStatusBar(); }
+  catch (err) { showStatus('Erreur : ' + err.message, 'error'); }
+}
+
+async function renderCategoriesUI() {
+  const c = document.getElementById('refContent');
+  c.innerHTML = '<div class="block"><h2>Catégories toponymiques</h2><div class="toolbar"><button class="btn btn-mini" id="catCreate">+ Nouvelle catégorie</button></div><div id="catArea"><div class="loader">Chargement…</div></div></div>';
+  document.getElementById('catCreate').onclick = () => onUpsertCategorie(null, null);
+  try {
+    const rows = await rpc('admin_list_categories', {});
+    let h = '<table class="matrix"><thead><tr><th>Ordre</th><th class="name-col">Nom</th><th>Description</th><th>Couleur</th><th>Actions</th></tr></thead><tbody>';
+    rows.forEach(r => {
+      h += '<tr><td>' + (r.ordre || 100) + '</td>'
+        + '<td class="name-cell">' + escapeHtml(r.nom) + '</td>'
+        + '<td style="font-size:11px;max-width:300px;word-break:break-word;">' + escapeHtml(r.description || '-') + '</td>'
+        + '<td>' + (r.couleur ? '<span style="display:inline-block;width:16px;height:16px;background:' + escapeHtml(r.couleur) + ';border:1px solid #ccc;border-radius:3px;vertical-align:middle"></span> ' + escapeHtml(r.couleur) : '-') + '</td>'
+        + '<td class="actions"><button class="btn btn-mini btn-secondary" data-edit-cat="' + r.id + '">Éditer</button> '
+        + '<button class="btn btn-mini btn-danger" data-del-cat="' + r.id + '">×</button></td></tr>';
+    });
+    h += '</tbody></table>';
+    document.getElementById('catArea').innerHTML = h;
+    document.querySelectorAll('button[data-edit-cat]').forEach(b => b.onclick = () => onUpsertCategorie(b.dataset.editCat, rows));
+    document.querySelectorAll('button[data-del-cat]').forEach(b => b.onclick = () => onDeleteCategorie(b.dataset.delCat));
+  } catch (err) { document.getElementById('catArea').innerHTML = '<div class="loader" style="color:#c00">' + escapeHtml(err.message) + '</div>'; }
+}
+async function onUpsertCategorie(id, rows) {
+  const r = id && rows ? rows.find(x => x.id === id) : null;
+  const nom = prompt('Nom :', r ? r.nom : ''); if (!nom) return;
+  const desc = prompt('Description :', r ? (r.description || '') : ''); if (desc === null) return;
+  const couleur = prompt('Couleur (ex: #4caf50) :', r ? (r.couleur || '') : ''); if (couleur === null) return;
+  const icone = prompt('Icône (nom ou emoji) :', r ? (r.icone || '') : ''); if (icone === null) return;
+  const ordreS = prompt('Ordre :', r ? r.ordre : 100); if (ordreS === null) return;
+  const ordre = parseInt(ordreS);
+  try {
+    await rpc('admin_upsert_categorie', {
+      p_id: id || null, p_nom: nom, p_description: desc || null,
+      p_couleur: couleur || null, p_icone: icone || null,
+      p_ordre: isNaN(ordre) ? null : ordre
+    });
+    showStatus(id ? 'Modifiée' : 'Créée', 'success');
+    renderCategoriesUI(); refreshStatusBar();
+  } catch (err) { showStatus('Erreur : ' + err.message, 'error'); }
+}
+async function onDeleteCategorie(id) {
+  if (!confirm('Supprimer cette catégorie ?')) return;
+  try { await rpc('admin_delete_categorie', { p_id: id }); showStatus('Supprimée', 'success'); renderCategoriesUI(); refreshStatusBar(); }
+  catch (err) { showStatus('Erreur : ' + err.message, 'error'); }
+}
+
+async function renderSavedSelections() {
+  const c = document.getElementById('refContent');
+  c.innerHTML = '<div class="block"><h2>Sélections sauvées</h2><div id="selArea"><div class="loader">Chargement…</div></div></div>';
+  try {
+    const rows = await rpc('admin_list_saved_selections', {});
+    if (rows.length === 0) { document.getElementById('selArea').innerHTML = '<div class="loader">Aucune sélection.</div>'; return; }
+    let h = '<table class="matrix"><thead><tr><th>ID</th><th class="name-col">Nom</th><th>Projet</th><th>Items</th><th>Auteur</th><th>Créée</th><th>Action</th></tr></thead><tbody>';
+    rows.forEach(r => {
+      const projetName = (projets.find(p => p.id === r.projet_id) || {}).nom || ('#' + r.projet_id);
+      h += '<tr><td>' + r.id + '</td>'
+        + '<td class="name-cell">' + escapeHtml(r.name) + '</td>'
+        + '<td style="font-size:11px">' + escapeHtml(projetName) + '</td>'
+        + '<td>' + (Array.isArray(r.items) ? r.items.length : '?') + '</td>'
+        + '<td style="font-size:11px">' + escapeHtml(r.auteur || '-') + '</td>'
+        + '<td style="font-size:11px">' + fmtDate(r.created_at) + '</td>'
+        + '<td class="actions">'
+        + '<button class="btn btn-mini btn-secondary" data-edit-sel="' + r.id + '">✎</button> '
+        + '<button class="btn btn-mini btn-danger" data-del-sel="' + r.id + '">×</button>'
+        + '</td></tr>';
+    });
+    h += '</tbody></table>';
+    document.getElementById('selArea').innerHTML = h;
+    document.querySelectorAll('button[data-del-sel]').forEach(b => b.onclick = () => onDeleteSavedSelection(parseInt(b.dataset.delSel)));
+    document.querySelectorAll('button[data-edit-sel]').forEach(b => b.onclick = () => onEditSavedSelection(parseInt(b.dataset.editSel), rows));
+  } catch (err) { document.getElementById('selArea').innerHTML = '<div class="loader" style="color:#c00">' + escapeHtml(err.message) + '</div>'; }
+}
+async function onDeleteSavedSelection(id) {
+  if (!confirm('Supprimer cette sélection sauvée ?')) return;
+  try { await rpc('admin_delete_saved_selection', { p_id: id }); showStatus('Supprimée', 'success'); renderSavedSelections(); refreshStatusBar(); }
+  catch (err) { showStatus('Erreur : ' + err.message, 'error'); }
+}
+async function onEditSavedSelection(id, rows) {
+  const r = rows.find(x => x.id === id); if (!r) return;
+  const name = prompt('Nom :', r.name || ''); if (name === null) return;
+  const auteur = prompt('Auteur :', r.auteur || ''); if (auteur === null) return;
+  const projetTarget = pickProjet('Déplacer vers quel projet ? (Annuler pour garder)');
+  try {
+    await rpc('admin_update_saved_selection', {
+      p_id: id, p_name: name.trim() || null, p_auteur: auteur.trim() || null,
+      p_projet_id: projetTarget
+    });
+    showStatus('Modifiée', 'success');
+    renderSavedSelections();
+  } catch (err) { showStatus('Erreur : ' + err.message, 'error'); }
+}
+
+async function renderSecurite() {
+  const el = document.getElementById('tab-securite');
+  el.innerHTML = '<div class="block"><h2>Backups quotidiens</h2><div id="backupArea"><div class="loader">Chargement…</div></div></div>'
+    + '<div class="block"><h2>Audit log (admin)</h2><div id="auditArea"><div class="loader">Chargement…</div></div></div>'
+    + '<div class="block"><h2>Tentatives de login</h2><div id="loginArea"><div class="loader">Chargement…</div></div></div>'
+    + '<div class="block"><h2>Lockout status</h2><div id="lockArea"><div class="loader">Chargement…</div></div></div>';
+  try {
+    const logs = await rpc('admin_get_backup_logs', { p_limit: 30 });
+    let h = '';
+    if (logs.length === 0) {
+      h = '<div class="loader">Aucun backup loggé.<br><br>Pour activer le logging, ajoute dans <code>backup_supabase.py</code> la variable <code>ADMIN_PWD</code> et relance.</div>';
+    } else {
+      const last = logs[0];
+      const hoursAgo = Math.floor((Date.now() - new Date(last.run_at).getTime()) / 3600000);
+      let alert = '';
+      if (last.success && hoursAgo < 30) alert = '<span class="pill ok">✓ Dernier backup OK il y a ' + hoursAgo + 'h</span>';
+      else if (!last.success) alert = '<span class="pill bad">Dernier backup en ÉCHEC</span>';
+      else alert = '<span class="pill warn">Dernier backup il y a ' + hoursAgo + 'h (> 24h attendu)</span>';
+      h = '<div style="margin-bottom:8px">' + alert + '</div>';
+      h += '<table class="matrix"><thead><tr><th>Date</th><th>Statut</th><th>Taille</th><th>Tables</th><th>Lignes</th><th>Durée</th><th>Destination</th></tr></thead><tbody>';
+      logs.forEach(l => {
+        h += '<tr>'
+          + '<td style="font-size:11px">' + fmtDateTime(l.run_at) + '</td>'
+          + '<td>' + (l.success ? '<span style="color:#155724">✓ OK</span>' : '<span style="color:#721c24">✗ ' + escapeHtml(l.error_msg || 'ÉCHEC') + '</span>') + '</td>'
+          + '<td style="font-size:11px">' + (l.size_mb ? l.size_mb.toFixed(2) + ' Mo' : '-') + '</td>'
+          + '<td style="font-size:11px">' + (l.nb_tables ?? '-') + '</td>'
+          + '<td style="font-size:11px">' + (l.nb_rows ? l.nb_rows.toLocaleString('fr-FR') : '-') + '</td>'
+          + '<td style="font-size:11px">' + (l.duration_seconds ? l.duration_seconds + 's' : '-') + '</td>'
+          + '<td style="font-size:11px">' + escapeHtml(l.destination || '-') + '</td>'
+          + '</tr>';
+      });
+      h += '</tbody></table>';
+    }
+    document.getElementById('backupArea').innerHTML = h;
+  } catch (err) { document.getElementById('backupArea').innerHTML = '<div class="loader" style="color:#c00">' + escapeHtml(err.message) + '</div>'; }
+  try {
+    const audit = await rpc('admin_get_audit_log', { p_limit: 100 });
+    let h = '';
+    if (audit.length === 0) h = '<div class="loader">Aucune action loggée.</div>';
+    else audit.forEach(a => {
+      h += '<div class="audit-row"><span class="ts">' + fmtDateTime(a.action_at) + '</span>'
+        + '<span class="action">' + escapeHtml(a.action) + '</span>'
+        + '<span class="target">' + escapeHtml((a.target_type || '') + (a.target_id ? ' #' + a.target_id : '')) + '</span>'
+        + (a.details ? '<span style="color:#888;font-size:11px">' + escapeHtml(JSON.stringify(a.details)) + '</span>' : '') + '</div>';
+    });
+    document.getElementById('auditArea').innerHTML = h;
+  } catch (err) { document.getElementById('auditArea').innerHTML = '<div class="loader" style="color:#c00">' + escapeHtml(err.message) + '</div>'; }
+  try {
+    const att = await rpc('admin_get_login_attempts', { p_limit: 50 });
+    let h = '';
+    if (att.length === 0) h = '<div class="loader">Aucune tentative.</div>';
+    else att.forEach(a => {
+      h += '<div class="audit-row ' + (a.success ? 'success' : 'fail') + '"><span class="ts">' + fmtDateTime(a.attempted_at) + '</span>'
+        + '<span class="action">' + (a.success ? '✓ SUCCÈS' : '✗ Échec') + '</span></div>';
+    });
+    document.getElementById('loginArea').innerHTML = h;
+  } catch (err) { document.getElementById('loginArea').innerHTML = '<div class="loader" style="color:#c00">' + escapeHtml(err.message) + '</div>'; }
+  try {
+    const lk = await rpc('admin_lockout_status_protected', {});
+    const row = Array.isArray(lk) ? lk[0] : lk;
+    let h = '<p style="font-size:12px">Échecs récents : <strong>' + row.current_fails + '/5</strong></p>';
+    h += '<p style="font-size:12px">Lockout : <strong>' + (row.is_locked ? 'ACTIF (' + row.minutes_until_unlock + ' min restantes)' : 'Inactif') + '</strong></p>';
+    if (row.is_locked) h += '<p style="font-size:11px;color:#c00">Pour débloquer manuellement : <code>SELECT admin_reset_lockout();</code> dans Supabase SQL Editor</p>';
+    document.getElementById('lockArea').innerHTML = h;
+  } catch (err) { document.getElementById('lockArea').innerHTML = '<div class="loader" style="color:#c00">' + escapeHtml(err.message) + '</div>'; }
+}
+
+document.getElementById('loginBtn').addEventListener('click', login);
+document.getElementById('loginPwd').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+document.getElementById('logoutBtn').addEventListener('click', logout);
+document.getElementById('globalSearchBtn').addEventListener('click', doGlobalSearch);
+document.getElementById('globalSearch').addEventListener('keydown', e => { if (e.key === 'Enter') doGlobalSearch(); });
+if (sessionStorage.getItem(SESSION_KEY)) showApp();
+</script>
+
+</body>
+</html>
